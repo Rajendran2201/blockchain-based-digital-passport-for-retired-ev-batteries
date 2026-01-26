@@ -1,0 +1,17 @@
+require("@nomicfoundation/hardhat-toolbox");
+require("dotenv").config();
+
+module.exports = {
+  solidity: {
+    compilers: [
+      { version: "0.8.19" },
+      { version: "0.8.20" }
+    ]
+  },
+  networks: {
+    amoy: {
+      url: "https://rpc-amoy.polygon.technology",
+      accounts: [process.env.PRIVATE_KEY],
+    },
+  },
+};
