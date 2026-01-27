@@ -1,0 +1,152 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight } from "lucide-react";
+
+export default function VerifyPage() {
+    const searchParams = useSearchParams();
+    const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
+    const [verifyResult, setVerifyResult] = useState<any>(null);
+    const [batteryHistory, setBatteryHistory] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const handleVerify = async () => {
+        if (!batteryId) return;
+
+        setLoading(true);
+        setError("");
+        setVerifyResult(null);
+        setBatteryHistory([]);
+
+        try {
+            const res = await fetch(`http://localhost:4000/verify/${batteryId}`);
+            if (!res.ok) throw new Error("Battery not found");
+
+            const data = await res.json();
+            setVerifyResult(data);
+
+            const histRes = await fetch(`http://localhost:4000/api/passport/history/${batteryId}`);
+            if (histRes.ok) {
+                const histData = await histRes.json();
+                setBatteryHistory(histData);
+            }
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const getEventType = (evt: any) => {
+        if (evt.index === 0) return "MANUFACTURING";
+        if (evt.data?.mileage !== undefined) return "USAGE SNAPSHOT";
+        if (evt.data?.repairType !== undefined) return "REPAIR / SERVICE";
+        if (evt.data?.toOwner !== undefined) return "OWNERSHIP TRANSFER";
+        if (evt.data?.recyclingFacilityId !== undefined) return "DECOMMISSION";
+        return "UNKNOWN EVENT";
+    };
+
+    useEffect(() => {
+        if (searchParams.get("id")) {
+            handleVerify();
+        }
+    }, []);
+
+    return (
+        <div className="min-h-screen bg-gray-50/50">
+            <main className="max-w-4xl mx-auto px-6 py-12">
+                <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Verify Asset</h1>
+
+                {/* Search Bar */}
+                <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-200 flex gap-2 mb-8">
+                    <input
+                        type="text"
+                        placeholder="Enter Battery ID (e.g. BAT-101)"
+                        value={batteryId}
+                        onChange={(e) => setBatteryId(e.target.value)}
+                        className="flex-1 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-gray-50 transition-colors"
+                    />
+                    <button
+                        onClick={handleVerify}
+                        disabled={loading}
+                        className="px-8 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-50 transition-all shadow-md"
+                    >
+                        {loading ? "Verifying..." : "Verify"}
+                    </button>
+                </div>
+
+                {error && (
+                    <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-red-700 mb-8 flex items-center gap-3">
+                        <XCircle className="w-6 h-6" />
+                        {error}
+                    </div>
+                )}
+
+                {verifyResult && (
+                    <div className="space-y-8">
+                        {/* Integrity Status */}
+                        <div className={`rounded-3xl p-8 flex items-center gap-6 ${verifyResult.integrity
+                                ? "bg-gradient-to-br from-green-50 to-green-100 border border-green-200"
+                                : "bg-gradient-to-br from-red-50 to-red-100 border border-red-200"
+                            }`}>
+                            <div className={`p-4 rounded-full ${verifyResult.integrity ? "bg-green-200 text-green-700" : "bg-red-200 text-red-700"}`}>
+                                {verifyResult.integrity ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
+                            </div>
+                            <div>
+                                <h3 className={`text-xl font-bold ${verifyResult.integrity ? "text-green-900" : "text-red-900"}`}>
+                                    {verifyResult.integrity ? "Authenticity Verified" : "Data Integrity Failed"}
+                                </h3>
+                                <p className={`text-sm font-mono mt-2 break-all ${verifyResult.integrity ? "text-green-700" : "text-red-700"}`}>
+                                    {verifyResult.onChainHash}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Event Timeline */}
+                        <div className="relative border-l-2 border-gray-200 ml-4 pl-8 space-y-12 py-4">
+                            {batteryHistory.map((evt, i) => (
+                                <div key={i} className="relative">
+                                    <span className={`absolute -left-[41px] top-1 w-6 h-6 rounded-full border-4 border-white shadow-sm ${i === 0 ? "bg-gray-900" : "bg-white border-gray-300"}`}></span>
+
+                                    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="bg-gray-50 p-2 rounded-lg">
+                                                    {evt.data?.mileage ? <Clock className="w-5 h-5 text-blue-600" /> : <Calendar className="w-5 h-5 text-gray-500" />}
+                                                </div>
+                                                <div>
+                                                    <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>
+                                                    <p className="text-xs text-gray-500 font-medium">{new Date(evt.timestamp * 1000).toLocaleString()}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Event Details */}
+                                        <div className="grid grid-cols-2 gap-4 text-sm mt-4 pt-4 border-t border-gray-50">
+                                            {Object.entries(evt.data || {}).map(([k, v]: any) => (
+                                                k !== 'carbonFootprint' && typeof v !== 'object' && (
+                                                    <div key={k}>
+                                                        <span className="text-gray-400 capitalize text-xs font-semibold">{k.replace(/([A-Z])/g, ' $1').trim()}</span>
+                                                        <p className="font-medium text-gray-900">{String(v)}</p>
+                                                    </div>
+                                                )
+                                            ))}
+                                        </div>
+
+                                        <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
+                                            <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
+                                                <Hash className="w-3 h-3" /> {evt.dataHash.slice(0, 20)}...
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+}

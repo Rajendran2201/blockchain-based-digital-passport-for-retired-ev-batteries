@@ -1,0 +1,8 @@
+{
+  "serviceDate": "2026-01-26T22:15:00.000Z",
+  "serviceProviderId": "SERVICE-001",
+  "repairType": "ComponentReplacement",
+  "postRepairSOH": 98,
+  "technicianSignature": "Raj",
+  "replacedComponents": []
+}

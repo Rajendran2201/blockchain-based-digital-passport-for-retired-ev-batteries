@@ -1,10 +1,10 @@
 async function main() {
-  const Registry = await ethers.getContractFactory("BatteryPassportRegistry");
+  const Registry = await ethers.getContractFactory("BatteryPassport");
   const registry = await Registry.deploy();
 
   await registry.waitForDeployment();
 
-  console.log("BatteryPassportRegistry deployed to:", await registry.getAddress());
+  console.log("BatteryPassport deployed to:", await registry.getAddress());
 }
 
 main().catch((error) => {

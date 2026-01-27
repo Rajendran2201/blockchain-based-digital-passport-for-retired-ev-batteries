@@ -1,0 +1,191 @@
+const express = require('express');
+const router = express.Router();
+const ValidationService = require('../services/ValidationService');
+const BlockchainService = require('../services/blockchain.service'); // lowercase
+const StorageService = require('../services/storage.service');
+const HashService = require('../services/hash.service');
+
+// 1. Manufacturing (Mint)
+router.post('/manufacture', async (req, res) => {
+    try {
+        const data = req.body;
+
+        const validation = ValidationService.validateData('manufacturing.schema.json', data);
+        if (!validation.isValid) {
+            return res.status(400).json({ error: 'Invalid Schema', details: validation.errors });
+        }
+
+        const batteryId = data.batteryId || "BAT-" + Date.now();
+
+        // New storage returns { filePath, hash }
+        const { hash } = await StorageService.saveReport(batteryId, data);
+
+        const toAddress = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+        const { tx, tokenId } = await BlockchainService.mintPassport(toAddress, hash);
+
+        // Save mapping
+        await StorageService.saveTokenId(batteryId, tokenId);
+
+        res.json({ message: 'Passport Minted', batteryId, tokenId, txHash: tx.hash });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// 2. Usage (Add Event)
+router.post('/usage/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        const data = req.body;
+
+        const validation = ValidationService.validateData('usage.schema.json', data);
+        if (!validation.isValid) {
+            return res.status(400).json({ error: 'Invalid Usage Schema', details: validation.errors });
+        }
+
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery ID not found or not synced to blockchain" });
+
+        const eventId = `usage-${Date.now()}`;
+        const { hash } = await StorageService.saveReport(eventId, data);
+
+        const result = await BlockchainService.addEvent(tId, 'USAGE', hash, "OEM");
+        res.json({ message: 'Usage Recorded', result });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// 3. Repair (Add Event - REPAIR)
+router.post('/repair/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        const data = req.body;
+
+        const validation = ValidationService.validateData('maintenance.schema.json', data);
+        if (!validation.isValid) {
+            return res.status(400).json({ error: 'Invalid Repair Schema', details: validation.errors });
+        }
+
+
+
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        const eventId = `maintenance-${Date.now()}`;
+        const { hash } = await StorageService.saveReport(eventId, data);
+
+        const result = await BlockchainService.addEvent(tId, 'MAINTENANCE', hash, "SERVICE");
+        res.json({ message: 'Maintenance Recorded', result });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// 4. Transfer (Add Event - TRANSFER)
+router.post('/transfer/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        const data = req.body;
+
+        const validation = ValidationService.validateData('transfer.schema.json', data);
+        if (!validation.isValid) {
+            return res.status(400).json({ error: 'Invalid Transfer Schema', details: validation.errors });
+        }
+
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        const eventId = `transfer-${Date.now()}`;
+        const { hash } = await StorageService.saveReport(eventId, data);
+
+        const result = await BlockchainService.addEvent(tId, 'TRANSFER', hash, "Owner");
+        res.json({ message: 'Transfer Recorded', result });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// 5. Recycle (Add Event - RECYCLE/DECOMMISSION)
+router.post('/recycle/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        const data = req.body;
+
+        const validation = ValidationService.validateData('recycling.schema.json', data);
+        if (!validation.isValid) {
+            return res.status(400).json({ error: 'Invalid Recycling Schema', details: validation.errors });
+        }
+
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        const eventId = `recycle-${Date.now()}`;
+        const { hash } = await StorageService.saveReport(eventId, data);
+
+        const result = await BlockchainService.decommission(tId, hash);
+        res.json({ message: 'Battery Decommissioned', result });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Generic List Endpoint
+router.get('/list', async (req, res) => {
+    try {
+        const batteries = await StorageService.listBatteries();
+        res.json(batteries);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Generic Data by Hash Endpoint
+router.get('/data/:hash', async (req, res) => {
+    try {
+        const { hash } = req.params;
+        const data = await StorageService.loadReport(hash);
+        if (!data) return res.status(404).json({ error: "Data not found" });
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Fetch History (Roadmap)
+router.get('/history/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        const count = await BlockchainService.getEventCount(tId);
+        const events = [];
+
+        for (let i = 0; i < count; i++) {
+            // 0 -> Mint event, 1+ -> others
+            const evt = await BlockchainService.readLifecycleEvent(tId, i);
+            // evt = [eventType (bytes32), dataHash, timestamp, author]
+
+            // Try to load data off-chain
+            const data = await StorageService.loadReport(evt.dataHash);
+
+            events.push({
+                index: i,
+                eventType: evt.eventType,
+                dataHash: evt.dataHash,
+                timestamp: Number(evt.timestamp),
+                author: evt.author,
+                data: data // Embedded off-chain data if available
+            });
+        }
+
+        res.json(events);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+module.exports = router;

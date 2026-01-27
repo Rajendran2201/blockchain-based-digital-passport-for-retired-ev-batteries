@@ -1,0 +1,173 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowRight, Save } from "lucide-react";
+
+export default function ManufacturePage() {
+    const [batteryId, setBatteryId] = useState("");
+    const [form, setForm] = useState({
+        serialNumber: "",
+        chemistryType: "LFP",
+        capacityKWh: 60,
+        manufacturingDate: new Date().toISOString().split('T')[0],
+        manufacturerId: "MFG-12345",
+        carbonAmount: 100
+    });
+    const [loading, setLoading] = useState(false);
+    const [result, setResult] = useState<any>(null);
+    const [error, setError] = useState("");
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+        setError("");
+        setResult(null);
+
+        const payload = {
+            batteryId,
+            ...form,
+            capacityKWh: Number(form.capacityKWh),
+            manufacturingDate: new Date(form.manufacturingDate).toISOString(),
+            carbonFootprint: { amount: Number(form.carbonAmount), unit: "kgCO2e" }
+        };
+
+        try {
+            const res = await fetch("http://localhost:4000/api/passport/manufacture", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) throw new Error("Manufacturing failed");
+            setResult(await res.json());
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-50/50">
+            <main className="max-w-2xl mx-auto px-6 py-12">
+                <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Register Battery</h1>
+
+                <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
+                    <form onSubmit={handleSubmit} className="space-y-6">
+
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">System Identity</label>
+                            <div className="space-y-4">
+                                <input
+                                    required
+                                    value={batteryId}
+                                    onChange={e => setBatteryId(e.target.value)}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
+                                    placeholder="Battery ID (e.g. BAT-101)"
+                                />
+                                <input
+                                    required
+                                    value={form.serialNumber}
+                                    onChange={e => setForm({ ...form, serialNumber: e.target.value })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all"
+                                    placeholder="Serial Number"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="h-px bg-gray-100 my-8" />
+
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Technical Specs</label>
+                            <div className="grid grid-cols-2 gap-4">
+                                <input
+                                    required
+                                    value={form.chemistryType}
+                                    onChange={e => setForm({ ...form, chemistryType: e.target.value })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                    placeholder="Chemistry"
+                                />
+                                <div className="relative">
+                                    <input
+                                        required
+                                        type="number"
+                                        value={form.capacityKWh}
+                                        onChange={e => setForm({ ...form, capacityKWh: Number(e.target.value) })}
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                        placeholder="Capacity"
+                                    />
+                                    <span className="absolute right-4 top-3.5 text-gray-400 text-sm font-medium">kWh</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Mfg Date</label>
+                                <input
+                                    required
+                                    type="date"
+                                    value={form.manufacturingDate}
+                                    onChange={e => setForm({ ...form, manufacturingDate: e.target.value })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Manufacturer</label>
+                                <input
+                                    required
+                                    value={form.manufacturerId}
+                                    onChange={e => setForm({ ...form, manufacturerId: e.target.value })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                    placeholder="ID"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Sustainability</label>
+                            <div className="relative">
+                                <input
+                                    required
+                                    type="number"
+                                    value={form.carbonAmount}
+                                    onChange={e => setForm({ ...form, carbonAmount: Number(e.target.value) })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                />
+                                <span className="absolute right-4 top-3.5 text-gray-400 text-sm font-medium">kgCO2e</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                        >
+                            {loading ? "Registering..." : (
+                                <>
+                                    Mint Passport <ArrowRight className="w-5 h-5" />
+                                </>
+                            )}
+                        </button>
+
+                        {result && (
+                            <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center gap-3 text-green-800">
+                                <div className="bg-green-100 p-2 rounded-full"><Save className="w-4 h-4" /></div>
+                                <div>
+                                    <p className="font-bold">Passport Minted Successfully</p>
+                                    <p className="text-xs opacity-75 font-mono mt-0.5">{result.txHash}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {error && (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-900 text-sm font-medium">
+                                {error}
+                            </div>
+                        )}
+                    </form>
+                </div>
+            </main>
+        </div>
+    );
+}

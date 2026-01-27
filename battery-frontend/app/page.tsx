@@ -1,7 +1,5 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import DappClient from "./DappClient";
-
-export default function Page() {
-  return <DappClient />;
+export default function Home() {
+  redirect("/dashboard");
 }
