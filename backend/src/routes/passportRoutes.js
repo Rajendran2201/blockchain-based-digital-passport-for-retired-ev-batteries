@@ -62,24 +62,31 @@ router.post('/repair/:batteryId', async (req, res) => {
     try {
         const { batteryId } = req.params;
         const data = req.body;
+        console.log('[REPAIR] Received request for battery:', batteryId, 'with data:', JSON.stringify(data));
 
         const validation = ValidationService.validateData('maintenance.schema.json', data);
         if (!validation.isValid) {
+            console.log('[REPAIR] Validation failed:', validation.errors);
             return res.status(400).json({ error: 'Invalid Repair Schema', details: validation.errors });
         }
 
-
+        console.log('[REPAIR] Validation passed, getting token ID...');
 
         const tId = await StorageService.getTokenId(batteryId);
+        console.log('[REPAIR] Token ID for', batteryId, ':', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
         const eventId = `maintenance-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
+        console.log('[REPAIR] Saved report with hash:', hash);
 
+        console.log('[REPAIR] Calling blockchain addEvent with tokenId:', tId);
         const result = await BlockchainService.addEvent(tId, 'MAINTENANCE', hash, "SERVICE");
+        console.log('[REPAIR] Blockchain result:', result);
         res.json({ message: 'Maintenance Recorded', result });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        console.error('[REPAIR] Error occurred:', error);
+        res.status(500).json({ error: error.message, stack: error.stack });
     }
 });
 
