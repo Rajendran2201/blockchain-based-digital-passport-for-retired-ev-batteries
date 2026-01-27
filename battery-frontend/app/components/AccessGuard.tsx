@@ -1,0 +1,103 @@
+"use client";
+
+import React, { ReactNode } from "react";
+import { useWallet } from "../context/WalletContext";
+import { Lock, Wallet, AlertCircle, ArrowRight } from "lucide-react";
+
+interface AccessGuardProps {
+    children: ReactNode;
+    requiredRole?: "ADMIN" | "MANUFACTURER" | "SERVICE" | "RECYCLER";
+}
+
+export default function AccessGuard({ children, requiredRole }: AccessGuardProps) {
+    const { account, hasRole, loading, connectWallet, switchAccount, chainId, switchNetwork } = useWallet();
+
+    const truncate = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+
+    if (loading) {
+        return (
+            <div className="min-h-[60vh] flex flex-col items-center justify-center p-8">
+                <div className="w-12 h-12 border-4 border-gray-200 border-t-gray-900 rounded-full animate-spin mb-4" />
+                <p className="text-gray-500 font-medium animate-pulse">Verifying Blockchain Permissions...</p>
+            </div>
+        );
+    }
+
+    // New: Check for correct network (31337 is Hardhat default)
+    if (account && chainId !== 31337) {
+        return (
+            <div className="min-h-[70vh] flex flex-col items-center justify-center p-12 text-center bg-amber-50/30">
+                <div className="bg-amber-100 p-6 rounded-3xl mb-8 border border-amber-200 shadow-sm">
+                    <AlertCircle className="w-12 h-12 text-amber-600" />
+                </div>
+                <h2 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">Wrong Network Detected</h2>
+                <p className="text-gray-500 max-w-md mb-8 leading-relaxed font-medium">
+                    You are connected to <span className="text-amber-700 font-bold">Chain ID: {chainId}</span>.
+                    This application requires the <span className="text-gray-900 font-bold">Hardhat Local Node (Chain 31337)</span> to function.
+                </p>
+
+                <button
+                    onClick={switchNetwork}
+                    className="flex items-center justify-center gap-3 bg-amber-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-amber-700 transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
+                >
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    Switch to Localhost 8545
+                </button>
+            </div>
+        );
+    }
+
+    if (!account) {
+        return (
+            <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center">
+                <div className="bg-gray-100 p-6 rounded-3xl mb-6">
+                    <Wallet className="w-12 h-12 text-gray-400" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">Wallet Connection Required</h2>
+                <p className="text-gray-500 max-w-sm mb-8 font-medium">
+                    This page requires a secure blockchain connection. Please connect your wallet to proceed.
+                </p>
+                <button
+                    onClick={connectWallet}
+                    className="flex items-center gap-3 bg-gray-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
+                >
+                    <Wallet className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                    Connect Wallet
+                </button>
+            </div>
+        );
+    }
+
+    if (requiredRole && !hasRole(requiredRole)) {
+        return (
+            <div className="min-h-[70vh] flex flex-col items-center justify-center p-12 text-center bg-white/50">
+                <div className="bg-red-50 p-6 rounded-3xl mb-8 border border-red-100/50 shadow-inner">
+                    <Lock className="w-12 h-12 text-red-500" />
+                </div>
+                <h2 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">Access Restricted</h2>
+                <p className="text-gray-500 max-w-md mb-8 leading-relaxed font-medium">
+                    Unauthorized account identified: <span className="font-mono text-gray-900 bg-gray-100 px-2 py-0.5 rounded-lg border border-gray-200">{truncate(account)}</span>.
+                    This destination requires the <span className="font-bold text-red-600 px-2 py-0.5 bg-red-50 rounded-lg border border-red-100 uppercase text-xs tracking-widest">{requiredRole}</span> role.
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                        onClick={switchAccount}
+                        className="flex items-center justify-center gap-3 bg-gray-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
+                    >
+                        <AlertCircle className="w-5 h-5" />
+                        Switch to Authorized Account
+                    </button>
+                    <button
+                        onClick={() => window.location.href = '/'}
+                        className="px-8 py-4 rounded-2xl font-bold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all"
+                    >
+                        Go Home
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return <>{children}</>;
+}

@@ -2,24 +2,27 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Navigation from "./components/Navigation";
+import { WalletProvider } from "./context/WalletContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Battery Digital Passport",
-  description: "Blockchain-based battery lifecycle tracking system",
+  title: "EV Battery Passport | Blockchain Traceability",
+  description: "Secure, immutable lifecycle tracking for electric vehicle batteries using blockchain technology.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        <Navigation />
-        {children}
+      <body className={inter.className} suppressHydrationWarning>
+        <WalletProvider>
+          <Navigation />
+          {children}
+        </WalletProvider>
       </body>
     </html>
   );

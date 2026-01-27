@@ -95,22 +95,30 @@ router.post('/transfer/:batteryId', async (req, res) => {
     try {
         const { batteryId } = req.params;
         const data = req.body;
+        console.log('[TRANSFER] Received request for battery:', batteryId, 'data:', JSON.stringify(data));
 
         const validation = ValidationService.validateData('transfer.schema.json', data);
         if (!validation.isValid) {
+            console.log('[TRANSFER] Validation failed:', validation.errors);
             return res.status(400).json({ error: 'Invalid Transfer Schema', details: validation.errors });
         }
 
+        console.log('[TRANSFER] Validation passed, getting token ID...');
         const tId = await StorageService.getTokenId(batteryId);
+        console.log('[TRANSFER] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
         const eventId = `transfer-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
+        console.log('[TRANSFER] Saved report with hash:', hash);
 
-        const result = await BlockchainService.addEvent(tId, 'TRANSFER', hash, "Owner");
+        console.log('[TRANSFER] Calling blockchain addEvent with role OEM...');
+        const result = await BlockchainService.addEvent(tId, 'TRANSFER', hash, "OEM");
+        console.log('[TRANSFER] Success:', result.hash);
         res.json({ message: 'Transfer Recorded', result });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        console.error('[TRANSFER] Error:', error);
+        res.status(500).json({ error: error.message, stack: error.stack });
     }
 });
 
@@ -119,22 +127,30 @@ router.post('/recycle/:batteryId', async (req, res) => {
     try {
         const { batteryId } = req.params;
         const data = req.body;
+        console.log('[RECYCLE] Received request for battery:', batteryId, 'data:', JSON.stringify(data));
 
         const validation = ValidationService.validateData('recycling.schema.json', data);
         if (!validation.isValid) {
+            console.log('[RECYCLE] Validation failed:', validation.errors);
             return res.status(400).json({ error: 'Invalid Recycling Schema', details: validation.errors });
         }
 
+        console.log('[RECYCLE] Validation passed, getting token ID...');
         const tId = await StorageService.getTokenId(batteryId);
+        console.log('[RECYCLE] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
         const eventId = `recycle-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
+        console.log('[RECYCLE] Saved report with hash:', hash);
 
+        console.log('[RECYCLE] Calling blockchain decommission with role RECYCLER...');
         const result = await BlockchainService.decommission(tId, hash);
+        console.log('[RECYCLE] Success:', result.hash);
         res.json({ message: 'Battery Decommissioned', result });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        console.error('[RECYCLE] Error:', error);
+        res.status(500).json({ error: error.message, stack: error.stack });
     }
 });
 

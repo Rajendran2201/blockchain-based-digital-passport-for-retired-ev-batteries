@@ -1,0 +1,13 @@
+{
+  "batteryId": "BAT-003",
+  "serialNumber": "SN-90001",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-27T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  }
+}

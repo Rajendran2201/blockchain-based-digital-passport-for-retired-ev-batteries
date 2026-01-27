@@ -1,8 +1,8 @@
 {
-  "batteryId": "BAT-102",
-  "serialNumber": "SN-998394",
+  "batteryId": "BAT-001",
+  "serialNumber": "SN-9000",
   "chemistryType": "LFP",
-  "capacityKWh": 68,
+  "capacityKWh": 60,
   "manufacturingDate": "2026-01-27T00:00:00.000Z",
   "manufacturerId": "MFG-12345",
   "carbonAmount": 100,

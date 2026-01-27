@@ -66,11 +66,13 @@ export default function VerifyPage() {
                         placeholder="Enter Battery ID (e.g. BAT-101)"
                         value={batteryId}
                         onChange={(e) => setBatteryId(e.target.value)}
+                        suppressHydrationWarning
                         className="flex-1 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-gray-50 transition-colors"
                     />
                     <button
                         onClick={handleVerify}
                         disabled={loading}
+                        suppressHydrationWarning
                         className="px-8 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-50 transition-all shadow-md"
                     >
                         {loading ? "Verifying..." : "Verify"}
@@ -88,8 +90,8 @@ export default function VerifyPage() {
                     <div className="space-y-8">
                         {/* Integrity Status */}
                         <div className={`rounded-3xl p-8 flex items-center gap-6 ${verifyResult.integrity
-                                ? "bg-gradient-to-br from-green-50 to-green-100 border border-green-200"
-                                : "bg-gradient-to-br from-red-50 to-red-100 border border-red-200"
+                            ? "bg-gradient-to-br from-green-50 to-green-100 border border-green-200"
+                            : "bg-gradient-to-br from-red-50 to-red-100 border border-red-200"
                             }`}>
                             <div className={`p-4 rounded-full ${verifyResult.integrity ? "bg-green-200 text-green-700" : "bg-red-200 text-red-700"}`}>
                                 {verifyResult.integrity ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}

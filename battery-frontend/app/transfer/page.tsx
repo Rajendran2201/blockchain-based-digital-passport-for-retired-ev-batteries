@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRightLeft } from "lucide-react";
+import { Send, User, ShieldAlert } from "lucide-react";
+import AccessGuard from "../components/AccessGuard";
 
 export default function TransferPage() {
     const [batteryId, setBatteryId] = useState("");
     const [form, setForm] = useState({
-        transferDate: new Date().toISOString().slice(0, 16),
-        fromOwner: "",
         toOwner: "",
-        updatedSOH: 95,
+        transferDate: new Date().toISOString().slice(0, 16),
+        updatedSOH: 100,
         sellerSignature: "",
         buyerSignature: ""
     });
@@ -23,20 +23,16 @@ export default function TransferPage() {
         setError("");
         setResult(null);
 
-        const payload = {
-            transferDate: new Date(form.transferDate).toISOString(),
-            fromOwner: form.fromOwner,
-            toOwner: form.toOwner,
-            updatedSOH: Number(form.updatedSOH),
-            sellerSignature: form.sellerSignature,
-            buyerSignature: form.buyerSignature
-        };
-
         try {
             const res = await fetch(`http://localhost:4000/api/passport/transfer/${batteryId}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    ...form,
+                    transferDate: new Date(form.transferDate).toISOString(),
+                    updatedSOH: Number(form.updatedSOH),
+                    fromOwner: "0x123..." // This should eventually come from the contract
+                })
             });
 
             if (!res.ok) throw new Error("Transfer failed");
@@ -49,102 +45,132 @@ export default function TransferPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50/50">
-            <main className="max-w-2xl mx-auto px-6 py-12">
-                <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Transfer Ownership</h1>
+        <AccessGuard requiredRole="ADMIN">
+            <div className="min-h-screen bg-gray-50/50">
+                <main className="max-w-2xl mx-auto px-6 py-12">
+                    <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Transfer Ownership</h1>
 
-                <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
+                        <form onSubmit={handleSubmit} className="space-y-6">
 
-                        <input
-                            required
-                            value={batteryId}
-                            onChange={e => setBatteryId(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
-                            placeholder="Target Battery ID"
-                        />
-
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Transfer Date</label>
-                            <input
-                                required
-                                type="datetime-local"
-                                value={form.transferDate}
-                                onChange={e => setForm({ ...form, transferDate: e.target.value })}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">From Owner</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Battery Passport ID</label>
                                 <input
                                     required
-                                    value={form.fromOwner}
-                                    onChange={e => setForm({ ...form, fromOwner: e.target.value })}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                    value={batteryId}
+                                    onChange={e => setBatteryId(e.target.value)}
+                                    suppressHydrationWarning
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
+                                    placeholder="Target ID (e.g. BAT-101)"
                                 />
                             </div>
+
+                            <div className="h-px bg-gray-100" />
+
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">To Owner</label>
-                                <input
-                                    required
-                                    value={form.toOwner}
-                                    onChange={e => setForm({ ...form, toOwner: e.target.value })}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
-                                />
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">New Owner Address</label>
+                                <div className="relative">
+                                    <input
+                                        required
+                                        value={form.toOwner}
+                                        onChange={e => setForm({ ...form, toOwner: e.target.value })}
+                                        suppressHydrationWarning
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 pl-11 text-gray-900 focus:outline-none focus:border-gray-900 transition-all font-mono text-sm"
+                                        placeholder="0x..."
+                                    />
+                                    <User className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
+                                </div>
                             </div>
-                        </div>
 
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Verified SOH</label>
-                            <input
-                                required
-                                type="number"
-                                value={form.updatedSOH}
-                                onChange={e => setForm({ ...form, updatedSOH: Number(e.target.value) })}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Seller Sign</label>
-                                <input
-                                    required
-                                    value={form.sellerSignature}
-                                    onChange={e => setForm({ ...form, sellerSignature: e.target.value })}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
-                                />
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Transfer Date</label>
+                                    <input
+                                        required
+                                        type="datetime-local"
+                                        value={form.transferDate}
+                                        onChange={e => setForm({ ...form, transferDate: e.target.value })}
+                                        suppressHydrationWarning
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Current SOH (%)</label>
+                                    <input
+                                        required
+                                        type="number"
+                                        value={form.updatedSOH}
+                                        onChange={e => setForm({ ...form, updatedSOH: Number(e.target.value) })}
+                                        suppressHydrationWarning
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                    />
+                                </div>
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Buyer Sign</label>
-                                <input
-                                    required
-                                    value={form.buyerSignature}
-                                    onChange={e => setForm({ ...form, buyerSignature: e.target.value })}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
-                                />
-                            </div>
-                        </div>
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all"
-                        >
-                            {loading ? "Processing..." : "Transfer Ownership"}
-                        </button>
-
-                        {result && (
-                            <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center gap-3 text-green-800">
-                                <div className="bg-green-100 p-2 rounded-full"><ArrowRightLeft className="w-4 h-4" /></div>
-                                <p className="font-bold">Ownership Transferred</p>
+                            <div className="grid grid-cols-2 gap-4 pt-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Seller Signature</label>
+                                    <input
+                                        required
+                                        value={form.sellerSignature}
+                                        onChange={e => setForm({ ...form, sellerSignature: e.target.value })}
+                                        suppressHydrationWarning
+                                        className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all italic border-dashed"
+                                        placeholder="Electronic Sign"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Buyer Signature</label>
+                                    <input
+                                        required
+                                        value={form.buyerSignature}
+                                        onChange={e => setForm({ ...form, buyerSignature: e.target.value })}
+                                        suppressHydrationWarning
+                                        className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all italic border-dashed"
+                                        placeholder="Electronic Sign"
+                                    />
+                                </div>
                             </div>
-                        )}
-                    </form>
-                </div>
-            </main>
-        </div>
+
+                            <div className="bg-gray-50 p-4 rounded-2xl flex items-start gap-3">
+                                <ShieldAlert className="w-5 h-5 text-gray-400 mt-0.5" />
+                                <p className="text-[11px] text-gray-500 leading-relaxed font-medium">
+                                    This action will permanently transfer the blockchain token and all associated metadata to the new owner's wallet address. This process is irreversible.
+                                </p>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                suppressHydrationWarning
+                                className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                            >
+                                {loading ? "Authorizing..." : (
+                                    <>
+                                        Complete Transfer <Send className="w-4 h-4" />
+                                    </>
+                                )}
+                            </button>
+
+                            {result && (
+                                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-blue-800 flex items-center gap-3">
+                                    <div className="bg-blue-100 p-2 rounded-full"><Send className="w-4 h-4" /></div>
+                                    <div>
+                                        <p className="font-bold">Transfer Initiated</p>
+                                        <p className="text-xs opacity-75 font-mono">Blockchain Hash: {result.txHash}</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {error && (
+                                <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-900 text-sm font-medium">
+                                    {error}
+                                </div>
+                            )}
+                        </form>
+                    </div>
+                </main>
+            </div>
+        </AccessGuard>
     );
 }

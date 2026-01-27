@@ -1,0 +1,12 @@
+{
+  "decommissionDate": "2026-01-27T12:54:00.000Z",
+  "recyclingFacilityId": "RECYCLE-001",
+  "finalSOH": 80,
+  "recoveryPercentage": 90,
+  "recoveredMaterials": [
+    "Lithium",
+    "Cobalt",
+    "Nickel"
+  ],
+  "certificateOfDestruction": "CERT-001"
+}
