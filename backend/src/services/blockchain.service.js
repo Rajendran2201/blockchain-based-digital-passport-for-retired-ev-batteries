@@ -62,6 +62,14 @@ async function decommission(tokenId, dataHash) {
   return tx;
 }
 
+async function burnPassport(tokenId) {
+  // OEM wallet has DEFAULT_ADMIN_ROLE in our setup
+  const contract = contractFor("OEM");
+  const tx = await contract.burn(tokenId);
+  await tx.wait();
+  return tx;
+}
+
 async function readLifecycleEvent(tokenId, index) {
   console.log(`[Service] Reading event for Token ${tokenId} at index ${index}`);
   const contract = contractFor("OEM");
@@ -81,11 +89,42 @@ async function getEventCount(tokenId) {
   return await contract.getEventCount(tokenId);
 }
 
+async function isDecommissioned(tokenId) {
+  const contract = contractFor("OEM");
+  try {
+    // 1. Try direct contract state if available
+    const onChainStatus = await contract.isDecommissioned(tokenId);
+    if (onChainStatus) return true;
+  } catch (e) {
+    console.log("[BlockchainService] isDecommissioned method not found on contract, falling back to history check.");
+  }
+
+  // 2. Fallback: Check event history for RECYCLING events with Disposed state
+  try {
+    const count = await getEventCount(tokenId);
+    for (let i = count - 1; i >= 0; i--) {
+      const evt = await readLifecycleEvent(tokenId, i);
+      // "RECYCLING" string hash is what we check
+      const recyclingHash = ethers.id("RECYCLING");
+      if (evt.eventType === recyclingHash) {
+        // If we found a recycling event, we consider it decommissioned for security
+        return true;
+      }
+    }
+  } catch (e) {
+    console.error("[BlockchainService] History check failed:", e);
+  }
+
+  return false;
+}
+
 module.exports = {
   contractFor,
   mintPassport,
   addEvent,
   decommission,
+  burnPassport,
   readLifecycleEvent,
-  getEventCount
+  getEventCount,
+  isDecommissioned
 };

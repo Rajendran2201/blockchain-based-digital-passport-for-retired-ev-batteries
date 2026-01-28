@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck } from "lucide-react";
+import AccessGuard from "../components/AccessGuard";
+import { useAuth } from "../context/AuthContext";
 
 export default function VerifyPage() {
+    const router = useRouter();
+    const { selectedRole } = useAuth();
     const searchParams = useSearchParams();
     const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
     const [verifyResult, setVerifyResult] = useState<any>(null);
@@ -22,7 +26,10 @@ export default function VerifyPage() {
 
         try {
             const res = await fetch(`http://localhost:4000/verify/${batteryId}`);
-            if (!res.ok) throw new Error("Battery not found");
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.details || errorData.error || "Battery not found");
+            }
 
             const data = await res.json();
             setVerifyResult(data);
@@ -32,6 +39,36 @@ export default function VerifyPage() {
                 const histData = await histRes.json();
                 setBatteryHistory(histData);
             }
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!batteryId) return;
+        if (!confirm(`Are you absolutely sure you want to PERMANENTLY delete Battery ${batteryId} from the blockchain? This action cannot be undone.`)) {
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+        try {
+            const res = await fetch(`http://localhost:4000/api/passport/${batteryId}`, {
+                method: "DELETE"
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || "Deletion failed");
+            }
+
+            alert("Battery Passport successfully deleted from the blockchain and local storage.");
+            setBatteryId("");
+            setVerifyResult(null);
+            setBatteryHistory([]);
+            router.push("/verify");
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -55,100 +92,181 @@ export default function VerifyPage() {
     }, []);
 
     return (
-        <div className="min-h-screen bg-gray-50/50">
-            <main className="max-w-4xl mx-auto px-6 py-12">
-                <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Verify Asset</h1>
+        <AccessGuard>
+            <div className="min-h-screen bg-gray-50/50">
+                <main className="max-w-4xl mx-auto px-6 py-12">
+                    <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Verify Asset</h1>
 
-                {/* Search Bar */}
-                <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-200 flex gap-2 mb-8">
-                    <input
-                        type="text"
-                        placeholder="Enter Battery ID (e.g. BAT-101)"
-                        value={batteryId}
-                        onChange={(e) => setBatteryId(e.target.value)}
-                        suppressHydrationWarning
-                        className="flex-1 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-gray-50 transition-colors"
-                    />
-                    <button
-                        onClick={handleVerify}
-                        disabled={loading}
-                        suppressHydrationWarning
-                        className="px-8 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-50 transition-all shadow-md"
-                    >
-                        {loading ? "Verifying..." : "Verify"}
-                    </button>
-                </div>
-
-                {error && (
-                    <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-red-700 mb-8 flex items-center gap-3">
-                        <XCircle className="w-6 h-6" />
-                        {error}
+                    {/* Search Bar */}
+                    <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-200 flex gap-2 mb-8">
+                        <input
+                            type="text"
+                            placeholder="Enter Battery ID (e.g. BAT-101)"
+                            value={batteryId}
+                            onChange={(e) => setBatteryId(e.target.value)}
+                            suppressHydrationWarning
+                            className="flex-1 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-gray-50 transition-colors"
+                        />
+                        <button
+                            onClick={handleVerify}
+                            disabled={loading}
+                            suppressHydrationWarning
+                            className="px-8 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-50 transition-all shadow-md"
+                        >
+                            {loading ? "Verifying..." : "Verify"}
+                        </button>
                     </div>
-                )}
 
-                {verifyResult && (
-                    <div className="space-y-8">
-                        {/* Integrity Status */}
-                        <div className={`rounded-3xl p-8 flex items-center gap-6 ${verifyResult.integrity
-                            ? "bg-gradient-to-br from-green-50 to-green-100 border border-green-200"
-                            : "bg-gradient-to-br from-red-50 to-red-100 border border-red-200"
-                            }`}>
-                            <div className={`p-4 rounded-full ${verifyResult.integrity ? "bg-green-200 text-green-700" : "bg-red-200 text-red-700"}`}>
-                                {verifyResult.integrity ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
-                            </div>
-                            <div>
-                                <h3 className={`text-xl font-bold ${verifyResult.integrity ? "text-green-900" : "text-red-900"}`}>
-                                    {verifyResult.integrity ? "Authenticity Verified" : "Data Integrity Failed"}
-                                </h3>
-                                <p className={`text-sm font-mono mt-2 break-all ${verifyResult.integrity ? "text-green-700" : "text-red-700"}`}>
-                                    {verifyResult.onChainHash}
-                                </p>
-                            </div>
+                    {error && (
+                        <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-red-700 mb-8 flex items-center gap-3">
+                            <XCircle className="w-6 h-6" />
+                            {error}
                         </div>
+                    )}
 
-                        {/* Event Timeline */}
-                        <div className="relative border-l-2 border-gray-200 ml-4 pl-8 space-y-12 py-4">
-                            {batteryHistory.map((evt, i) => (
-                                <div key={i} className="relative">
-                                    <span className={`absolute -left-[41px] top-1 w-6 h-6 rounded-full border-4 border-white shadow-sm ${i === 0 ? "bg-gray-900" : "bg-white border-gray-300"}`}></span>
-
-                                    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="bg-gray-50 p-2 rounded-lg">
-                                                    {evt.data?.mileage ? <Clock className="w-5 h-5 text-blue-600" /> : <Calendar className="w-5 h-5 text-gray-500" />}
-                                                </div>
-                                                <div>
-                                                    <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>
-                                                    <p className="text-xs text-gray-500 font-medium">{new Date(evt.timestamp * 1000).toLocaleString()}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Event Details */}
-                                        <div className="grid grid-cols-2 gap-4 text-sm mt-4 pt-4 border-t border-gray-50">
-                                            {Object.entries(evt.data || {}).map(([k, v]: any) => (
-                                                k !== 'carbonFootprint' && typeof v !== 'object' && (
-                                                    <div key={k}>
-                                                        <span className="text-gray-400 capitalize text-xs font-semibold">{k.replace(/([A-Z])/g, ' $1').trim()}</span>
-                                                        <p className="font-medium text-gray-900">{String(v)}</p>
-                                                    </div>
-                                                )
-                                            ))}
-                                        </div>
-
-                                        <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
-                                            <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
-                                                <Hash className="w-3 h-3" /> {evt.dataHash.slice(0, 20)}...
-                                            </span>
-                                        </div>
+                    {verifyResult && (
+                        <div className="space-y-8">
+                            {/* Integrity Status */}
+                            <div className={`rounded-3xl p-8 flex items-center justify-between gap-6 ${verifyResult.integrity
+                                ? "bg-gradient-to-br from-green-50 to-green-100 border border-green-200"
+                                : "bg-gradient-to-br from-red-50 to-red-100 border border-red-200"
+                                }`}>
+                                <div className="flex items-center gap-6">
+                                    <div className={`p-4 rounded-full ${verifyResult.integrity ? "bg-green-200 text-green-700" : "bg-red-200 text-red-700"}`}>
+                                        {verifyResult.integrity ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
+                                    </div>
+                                    <div>
+                                        <h3 className={`text-xl font-bold ${verifyResult.integrity ? "text-green-900" : "text-red-900"}`}>
+                                            {verifyResult.integrity ? "Authenticity Verified" : "Data Integrity Failed"}
+                                        </h3>
+                                        <p className={`text-sm font-mono mt-2 break-all ${verifyResult.integrity ? "text-green-700" : "text-red-700"}`}>
+                                            {verifyResult.onChainHash}
+                                        </p>
                                     </div>
                                 </div>
-                            ))}
+
+                                {verifyResult.isDecommissioned && (
+                                    <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
+                                        <XCircle className="w-6 h-6 text-red-400" />
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-black uppercase tracking-widest">Final State reached</span>
+                                            <span className="text-lg font-bold">DECOMMISSIONED</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Action Buttons based on Role */}
+                            {verifyResult.integrity && !verifyResult.isDecommissioned && (
+                                <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
+                                    <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">Available Actions</h3>
+                                    <div className="flex flex-wrap gap-4">
+                                        {selectedRole === 'SERVICE' && (
+                                            <button
+                                                onClick={() => router.push(`/usage?id=${batteryId}`)}
+                                                className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
+                                            >
+                                                <Clock className="w-5 h-5" />
+                                                Log Usage Snapshot
+                                            </button>
+                                        )}
+                                        {selectedRole === 'SERVICE' && (
+                                            <button
+                                                onClick={() => router.push(`/repair?id=${batteryId}`)}
+                                                className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
+                                            >
+                                                <Calendar className="w-5 h-5" />
+                                                Record Maintenance
+                                            </button>
+                                        )}
+                                        {selectedRole === 'OWNER' && (
+                                            <button
+                                                onClick={() => router.push(`/transfer?id=${batteryId}`)}
+                                                className="flex items-center gap-2 bg-gray-900 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-black transition-all active:scale-95"
+                                            >
+                                                <ArrowRight className="w-5 h-5" />
+                                                Sell Battery
+                                            </button>
+                                        )}
+                                        {selectedRole === 'RECYCLER' && (
+                                            <button
+                                                onClick={() => router.push(`/recycle?id=${batteryId}`)}
+                                                className="flex items-center gap-2 bg-amber-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-amber-700 transition-all active:scale-95"
+                                            >
+                                                <CheckCircle2 className="w-5 h-5" />
+                                                Process Decommission
+                                            </button>
+                                        )}
+                                        {selectedRole === 'ADMIN' && (
+                                            <button
+                                                onClick={handleDelete}
+                                                disabled={loading}
+                                                className="flex items-center gap-2 bg-red-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-red-700 transition-all active:scale-95"
+                                            >
+                                                <XCircle className="w-5 h-5" />
+                                                Delete Asset
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {verifyResult.isDecommissioned && (
+                                <div className="bg-gray-50 border border-gray-200 rounded-3xl p-8 text-center">
+                                    <div className="max-w-md mx-auto space-y-3">
+                                        <ShieldCheck className="w-12 h-12 text-gray-300 mx-auto" />
+                                        <h3 className="text-lg font-bold text-gray-900">End of Lifecycle</h3>
+                                        <p className="text-sm text-gray-500 font-medium">
+                                            This battery has been officially decommissioned. The blockchain record is now locked, and no further usage, repairs, or ownership transfers are permitted.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Event Timeline */}
+                            <div className="relative border-l-2 border-gray-200 ml-4 pl-8 space-y-12 py-4">
+                                {batteryHistory.map((evt, i) => (
+                                    <div key={i} className="relative">
+                                        <span className={`absolute -left-[41px] top-1 w-6 h-6 rounded-full border-4 border-white shadow-sm ${i === 0 ? "bg-gray-900" : "bg-white border-gray-300"}`}></span>
+
+                                        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="bg-gray-50 p-2 rounded-lg">
+                                                        {evt.data?.mileage ? <Clock className="w-5 h-5 text-blue-600" /> : <Calendar className="w-5 h-5 text-gray-500" />}
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>
+                                                        <p className="text-xs text-gray-500 font-medium">{new Date(evt.timestamp * 1000).toLocaleString()}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Event Details */}
+                                            <div className="grid grid-cols-2 gap-4 text-sm mt-4 pt-4 border-t border-gray-50">
+                                                {Object.entries(evt.data || {}).map(([k, v]: any) => (
+                                                    k !== 'carbonFootprint' && typeof v !== 'object' && (
+                                                        <div key={k}>
+                                                            <span className="text-gray-400 capitalize text-xs font-semibold">{k.replace(/([A-Z])/g, ' $1').trim()}</span>
+                                                            <p className="font-medium text-gray-900">{String(v)}</p>
+                                                        </div>
+                                                    )
+                                                ))}
+                                            </div>
+
+                                            <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
+                                                <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
+                                                    <Hash className="w-3 h-3" /> {evt.dataHash.slice(0, 20)}...
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                )}
-            </main>
-        </div>
+                    )}
+                </main>
+            </div>
+        </AccessGuard>
     );
 }

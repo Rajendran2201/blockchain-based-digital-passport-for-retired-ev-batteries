@@ -33,9 +33,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedUser) {
             setUser(JSON.parse(savedUser));
         }
-        if (savedRole) {
-            setSelectedRole(savedRole);
-        }
     }, []);
 
     const login = (userData: User) => {

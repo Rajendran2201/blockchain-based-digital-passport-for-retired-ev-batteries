@@ -17,6 +17,7 @@ interface WalletContextType {
     disconnectWallet: () => void;
     switchAccount: () => Promise<void>;
     switchNetwork: () => Promise<void>;
+    resetWallet: () => void;
     hasRole: (role: string) => boolean;
     loading: boolean;
 }
@@ -122,13 +123,15 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const disconnectWallet = () => {
+    const resetWallet = () => {
         setAccount(null);
         setRoles([]);
         setChainId(null);
-        // Set flag to false so we don't auto-connect on next reload
         localStorage.setItem("wallet_connected", "false");
+    };
 
+    const disconnectWallet = () => {
+        resetWallet();
         // Redirect to home page
         window.location.href = "/";
     };
@@ -165,16 +168,6 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         const init = async () => {
-            const wasConnected = localStorage.getItem("wallet_connected") === "true";
-
-            if (window.ethereum && wasConnected) {
-                const provider = new ethers.BrowserProvider(window.ethereum);
-                const accounts = await provider.listAccounts();
-                if (accounts.length > 0) {
-                    setAccount(accounts[0].address);
-                    await checkRoles(accounts[0].address);
-                }
-            }
             setLoading(false);
         };
         init();
@@ -199,7 +192,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
     return (
-        <WalletContext.Provider value={{ account, roles, chainId, connectWallet, disconnectWallet, switchAccount, switchNetwork, hasRole, loading }}>
+        <WalletContext.Provider value={{ account, roles, chainId, connectWallet, disconnectWallet, switchAccount, switchNetwork, resetWallet, hasRole, loading }}>
             {children}
         </WalletContext.Provider>
     );

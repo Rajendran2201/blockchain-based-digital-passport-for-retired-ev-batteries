@@ -27,6 +27,7 @@ export default function RecyclePage() {
             decommissionDate: new Date(form.decommissionDate).toISOString(),
             recyclingFacilityId: form.recyclingFacilityId,
             finalSOH: 80, // Default or add to form
+            finalState: form.finalState, // New field mapping
             recoveryPercentage: 95, // Default or add to form
             recoveredMaterials: form.recoveredMaterials.split(',').map(m => m.trim()),
             certificateOfDestruction: "CERT-" + Date.now()
@@ -92,24 +93,39 @@ export default function RecyclePage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Reason</label>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Lifecycle State</label>
                                     <select
                                         required
-                                        value={form.reason}
-                                        onChange={e => setForm({ ...form, reason: e.target.value })}
+                                        value={form.finalState}
+                                        onChange={e => setForm({ ...form, finalState: e.target.value })}
                                         suppressHydrationWarning
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all font-bold"
                                     >
-                                        <option value="EndOfLife">End of Life (Normal)</option>
-                                        <option value="Damage">Accidental Damage</option>
-                                        <option value="Recall">Manufacturer Recall</option>
-                                        <option value="SecondLife">Second Life Repurpose</option>
+                                        <option value="SecondLife">Second-Life Reuse</option>
+                                        <option value="Recycled">Recycling</option>
+                                        <option value="Disposed">Disposal (Final)</option>
                                     </select>
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Materials Recovered</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Decommissioning Reason</label>
+                                <select
+                                    required
+                                    value={form.reason}
+                                    onChange={e => setForm({ ...form, reason: e.target.value })}
+                                    suppressHydrationWarning
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
+                                >
+                                    <option value="EndOfLife">End of Life (Normal)</option>
+                                    <option value="Damage">Accidental Damage</option>
+                                    <option value="Recall">Manufacturer Recall</option>
+                                    <option value="Upgrade">Technology Upgrade</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Materials Recovered / Notes</label>
                                 <textarea
                                     required
                                     rows={2}
@@ -117,7 +133,7 @@ export default function RecyclePage() {
                                     onChange={e => setForm({ ...form, recoveredMaterials: e.target.value })}
                                     suppressHydrationWarning
                                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all resize-none"
-                                    placeholder="e.g. Lithium: 5kg, Cobalt: 2kg..."
+                                    placeholder="e.g. Lithium: 5kg, Cobalt: 2kg... or Second-life notes"
                                 />
                             </div>
 
@@ -127,18 +143,19 @@ export default function RecyclePage() {
                                 suppressHydrationWarning
                                 className="w-full bg-red-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
                             >
-                                {loading ? "Decommissioning..." : (
+                                {loading ? "Processing..." : (
                                     <>
-                                        Confirm Permanent Retirement
+                                        Update Battery Lifecycle State
                                     </>
                                 )}
                             </button>
 
                             {result && (
-                                <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-3 text-red-800">
-                                    <div className="bg-red-100 p-2 rounded-full"><RecycleIcon className="w-4 h-4" /></div>
+                                <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center gap-3 text-green-800">
+                                    <div className="bg-green-100 p-2 rounded-full"><RecycleIcon className="w-4 h-4" /></div>
                                     <div>
-                                        <p className="font-bold">Passport Decommissioned</p>
+                                        <p className="font-bold">Lifecycle State Updated</p>
+                                        <p className="text-[10px] opacity-75 font-mono italic">Battery is now marked as: {form.finalState}</p>
                                         <p className="text-[10px] opacity-75 font-mono">TX: {result.txHash}</p>
                                     </div>
                                 </div>

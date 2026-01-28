@@ -4,9 +4,11 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Activity, Recycle, Settings, ArrowRight, UserCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useWallet } from "../context/WalletContext";
 
 export default function RolesPage() {
     const { selectRole, user } = useAuth();
+    const { resetWallet } = useWallet();
     const router = useRouter();
 
     const roles = [
@@ -45,12 +47,23 @@ export default function RolesPage() {
             color: "bg-amber-500",
             lightColor: "bg-amber-50",
             borderColor: "border-amber-100"
+        },
+        {
+            id: "OWNER",
+            title: "Battery Owner",
+            description: "Sell your battery, track its usage, and view its full lifecycle history.",
+            icon: <UserCheck className="w-6 h-6" />,
+            color: "bg-emerald-500",
+            lightColor: "bg-emerald-50",
+            borderColor: "border-emerald-100"
         }
     ];
 
     const handleSelect = (roleId: string) => {
         selectRole(roleId);
-        router.push("/dashboard");
+        resetWallet();
+        // Redirect to /verify by default so they can start using the passport
+        router.push("/verify");
     };
 
     return (

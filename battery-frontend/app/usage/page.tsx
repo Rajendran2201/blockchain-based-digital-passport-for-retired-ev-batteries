@@ -13,8 +13,42 @@ export default function UsagePage() {
         averageTempCelsius: 25,
     });
     const [loading, setLoading] = useState(false);
+    const [checkingStatus, setCheckingStatus] = useState(false);
+    const [lifecycleState, setLifecycleState] = useState<string | null>(null);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
+
+    const checkBatteryStatus = async (id: string) => {
+        if (!id) return;
+        setCheckingStatus(true);
+        setError("");
+        try {
+            const res = await fetch(`http://localhost:4000/api/passport/history/${id}`);
+            if (!res.ok) throw new Error("Battery ID not found");
+            const history = await res.json();
+
+            // Look for any event that contains recycling data
+            const decommissionEvent = history.slice().reverse().find((h: any) => h.data?.recyclingFacilityId);
+
+            if (decommissionEvent && decommissionEvent.data) {
+                const state = decommissionEvent.data.finalState;
+                if (state === "Disposed") {
+                    setLifecycleState("Deactivated");
+                } else if (state === "Recycled") {
+                    setLifecycleState("Recycled");
+                } else {
+                    setLifecycleState("SecondLife");
+                }
+            } else {
+                setLifecycleState("Active");
+            }
+        } catch (err: any) {
+            setError(err.message);
+            setLifecycleState(null);
+        } finally {
+            setCheckingStatus(false);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -49,7 +83,7 @@ export default function UsagePage() {
     };
 
     return (
-        <AccessGuard requiredRole="SERVICE">
+        <AccessGuard requiredRole={["SERVICE", "OWNER"]}>
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-2xl mx-auto px-6 py-12">
                     <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Log Usage Data</h1>
@@ -57,14 +91,37 @@ export default function UsagePage() {
                     <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
                         <form onSubmit={handleSubmit} className="space-y-6">
 
-                            <input
-                                required
-                                value={batteryId}
-                                onChange={e => setBatteryId(e.target.value)}
-                                suppressHydrationWarning
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
-                                placeholder="Target Battery ID"
-                            />
+                            <div className="flex gap-2">
+                                <input
+                                    required
+                                    value={batteryId}
+                                    onChange={e => setBatteryId(e.target.value)}
+                                    onBlur={() => checkBatteryStatus(batteryId)}
+                                    suppressHydrationWarning
+                                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
+                                    placeholder="Target Battery ID (e.g. BAT-101)"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => checkBatteryStatus(batteryId)}
+                                    disabled={checkingStatus}
+                                    className="px-4 bg-gray-100 text-gray-900 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 text-xs"
+                                >
+                                    {checkingStatus ? "..." : "Check"}
+                                </button>
+                            </div>
+
+                            {lifecycleState && (
+                                <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border ${lifecycleState === "Deactivated" || lifecycleState === "Recycled"
+                                    ? "bg-red-50 border-red-100 text-red-700"
+                                    : lifecycleState === "Active" ? "bg-green-50 border-green-100 text-green-700"
+                                        : "bg-blue-50 border-blue-100 text-blue-700"
+                                    }`}>
+                                    <Activity className="w-3.5 h-3.5" />
+                                    Current Status: {lifecycleState}
+                                    {(lifecycleState === "Deactivated" || lifecycleState === "Recycled") && " (Updates Locked)"}
+                                </div>
+                            )}
 
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Snapshot Timestamp</label>
@@ -122,13 +179,20 @@ export default function UsagePage() {
 
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || lifecycleState === "Deactivated" || lifecycleState === "Recycled" || checkingStatus}
                                 suppressHydrationWarning
-                                className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${lifecycleState === "Deactivated" || lifecycleState === "Recycled"
+                                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                                    : "bg-gray-900 text-white hover:bg-black hover:shadow-xl active:scale-95"
+                                    }`}
                             >
                                 {loading ? "Saving..." : (
                                     <>
-                                        <Activity className="w-5 h-5" /> Log Update
+                                        {lifecycleState === "Deactivated" || lifecycleState === "Recycled" ? "Battery Locked - Lifecycle Ended" : (
+                                            <>
+                                                <Activity className="w-5 h-5" /> Log Update
+                                            </>
+                                        )}
                                     </>
                                 )}
                             </button>

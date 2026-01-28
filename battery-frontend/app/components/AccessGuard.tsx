@@ -8,7 +8,7 @@ import Link from "next/link";
 
 interface AccessGuardProps {
     children: ReactNode;
-    requiredRole?: "ADMIN" | "MANUFACTURER" | "SERVICE" | "RECYCLER";
+    requiredRole?: "ADMIN" | "MANUFACTURER" | "SERVICE" | "RECYCLER" | "OWNER" | Array<"ADMIN" | "MANUFACTURER" | "SERVICE" | "RECYCLER" | "OWNER">;
 }
 
 export default function AccessGuard({ children, requiredRole }: AccessGuardProps) {
@@ -55,8 +55,8 @@ export default function AccessGuard({ children, requiredRole }: AccessGuardProps
         );
     }
 
-    // 2. Check if a role is selected
-    if (!selectedRole) {
+    // 2. Check if a role is selected (Only if a specific role is required)
+    if (requiredRole && !selectedRole) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center bg-white">
                 <div className="bg-blue-50 p-6 rounded-3xl mb-8 border border-blue-100 shadow-inner">
@@ -85,8 +85,8 @@ export default function AccessGuard({ children, requiredRole }: AccessGuardProps
         );
     }
 
-    // New: Check for correct network (31337 is Hardhat default)
-    if (account && chainId !== 31337) {
+    // 3. Check for correct network (Only if a wallet is connected and a role is required)
+    if (requiredRole && account && chainId !== 31337) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-12 text-center bg-amber-50/30">
                 <div className="bg-amber-100 p-6 rounded-3xl mb-8 border border-amber-200 shadow-sm">
@@ -109,7 +109,8 @@ export default function AccessGuard({ children, requiredRole }: AccessGuardProps
         );
     }
 
-    if (!account) {
+    // 4. Check if wallet is connected (Only if a specific role is required)
+    if (requiredRole && !account) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center">
                 <div className="bg-gray-100 p-6 rounded-3xl mb-6">
@@ -130,7 +131,20 @@ export default function AccessGuard({ children, requiredRole }: AccessGuardProps
         );
     }
 
-    if (requiredRole && !hasRole(requiredRole)) {
+    const checkRole = () => {
+        if (!requiredRole) return true;
+
+        // ADMIN always has access if they are authenticated and role is selected as ADMIN
+        if (selectedRole === "ADMIN") return true;
+
+        const rolesToMatch = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+
+        return rolesToMatch.some(role =>
+            selectedRole === role || hasRole(role as any)
+        );
+    };
+
+    if (requiredRole && !checkRole()) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-12 text-center bg-white/50">
                 <div className="bg-red-50 p-6 rounded-3xl mb-8 border border-red-100/50 shadow-inner">
@@ -138,8 +152,8 @@ export default function AccessGuard({ children, requiredRole }: AccessGuardProps
                 </div>
                 <h2 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">Access Restricted</h2>
                 <p className="text-gray-500 max-w-md mb-8 leading-relaxed font-medium">
-                    Unauthorized account identified: <span className="font-mono text-gray-900 bg-gray-100 px-2 py-0.5 rounded-lg border border-gray-200">{truncate(account)}</span>.
-                    This destination requires the <span className="font-bold text-red-600 px-2 py-0.5 bg-red-50 rounded-lg border border-red-100 uppercase text-xs tracking-widest">{requiredRole}</span> role.
+                    Unauthorized account identified: <span className="font-mono text-gray-900 bg-gray-100 px-2 py-0.5 rounded-lg border border-gray-200">{account ? truncate(account) : "None"}</span>.
+                    This destination requires the <span className="font-bold text-red-600 px-2 py-0.5 bg-red-50 rounded-lg border border-red-100 uppercase text-[10px] tracking-widest">{Array.isArray(requiredRole) ? requiredRole.join(" or ") : requiredRole}</span> role.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-4">

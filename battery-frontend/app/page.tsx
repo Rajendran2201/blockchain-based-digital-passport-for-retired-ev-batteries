@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export default function Home() {
   const { account, connectWallet, roles } = useWallet();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, selectedRole } = useAuth();
 
   return (
     <div className="min-h-screen bg-white">
@@ -36,25 +36,27 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-4">
               {isAuthenticated ? (
                 <Link
-                  href="/dashboard"
+                  href="/roles"
                   className="flex items-center justify-center gap-3 bg-gray-900 text-white px-10 py-5 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95"
                 >
-                  Go to Workspace <ArrowRight className="w-5 h-5" />
+                  Enter Workspace <ArrowRight className="w-5 h-5" />
                 </Link>
               ) : (
-                <Link
-                  href="/signup"
-                  className="flex items-center justify-center gap-3 bg-gray-900 text-white px-10 py-5 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
-                >
-                  Get Started for Free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
+                <>
+                  <Link
+                    href="/signup"
+                    className="flex items-center justify-center gap-3 bg-gray-900 text-white px-10 py-5 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
+                  >
+                    Get Started for Free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="flex items-center justify-center gap-3 bg-white text-gray-900 border-2 border-gray-100 px-10 py-5 rounded-2xl font-bold hover:bg-gray-50 transition-all active:scale-95"
+                  >
+                    Sign In
+                  </Link>
+                </>
               )}
-              <Link
-                href="/login"
-                className="flex items-center justify-center gap-3 bg-white text-gray-900 border-2 border-gray-100 px-10 py-5 rounded-2xl font-bold hover:bg-gray-50 transition-all active:scale-95"
-              >
-                Sign In
-              </Link>
             </div>
           </div>
 

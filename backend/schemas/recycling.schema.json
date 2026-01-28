@@ -26,6 +26,14 @@
             "minimum": 0,
             "maximum": 100
         },
+        "finalState": {
+            "type": "string",
+            "enum": [
+                "SecondLife",
+                "Recycled",
+                "Disposed"
+            ]
+        },
         "recoveredMaterials": {
             "type": "array",
             "items": {

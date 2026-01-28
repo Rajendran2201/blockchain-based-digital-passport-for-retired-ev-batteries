@@ -51,6 +51,20 @@ async function getTokenId(batteryId) {
   return null;
 }
 
+async function deleteTokenId(batteryId) {
+  const mappingPath = path.join(STORAGE_DIR, `${batteryId}.tokenid`);
+  if (await fs.pathExists(mappingPath)) {
+    await fs.remove(mappingPath);
+  }
+}
+
+async function removeReport(batteryId) {
+  const filePath = path.join(STORAGE_DIR, `${batteryId}.json`);
+  if (await fs.pathExists(filePath)) {
+    await fs.remove(filePath);
+  }
+}
+
 async function loadReport(identifier) {
   // identifier can be ID or Hash
   const filePath = path.join(STORAGE_DIR, `${identifier}.json`);
@@ -99,5 +113,7 @@ module.exports = {
   getReportPath,
   listBatteries,
   saveTokenId,
-  getTokenId
+  getTokenId,
+  deleteTokenId,
+  removeReport
 };

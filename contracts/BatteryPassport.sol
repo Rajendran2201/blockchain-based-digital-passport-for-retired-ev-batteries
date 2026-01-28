@@ -27,6 +27,7 @@ contract BatteryPassport is ERC721, AccessControl {
     // Mappings
     // tokenId => LifecycleEvent[]
     mapping(uint256 => LifecycleEvent[]) private _batteryEvents;
+    mapping(uint256 => bool) private _isDecommissioned;
     
     // Mapping to valid event types for specific roles (optional strict enforcement, 
     // but for flexibility we'll check roles in functions)
@@ -35,6 +36,11 @@ contract BatteryPassport is ERC721, AccessControl {
     event PassportMinted(uint256 indexed tokenId, address indexed manufacturer, string metadataHash);
     event LifecycleEventAdded(uint256 indexed tokenId, string eventType, string dataHash, address indexed author);
     event BatteryDecommissioned(uint256 indexed tokenId, address indexed recycler, string finalHash);
+
+    modifier notDecommissioned(uint256 tokenId) {
+        require(!_isDecommissioned[tokenId], "Battery is decommissioned and cannot be modified");
+        _;
+    }
 
     constructor() ERC721("DigitalBatteryPassport", "DBP") {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -66,7 +72,7 @@ contract BatteryPassport is ERC721, AccessControl {
      * @param eventTypeString String identifier of event type (e.g. "USAGE", "MAINTENANCE")
      * @param dataHash IPFS hash/content hash of the event details
      */
-    function addEvent(uint256 tokenId, string calldata eventTypeString, string calldata dataHash) external {
+    function addEvent(uint256 tokenId, string calldata eventTypeString, string calldata dataHash) external notDecommissioned(tokenId) {
         require(_ownerOf(tokenId) != address(0), "Battery does not exist");
         
         bytes32 eventType = keccak256(abi.encodePacked(eventTypeString));
@@ -89,19 +95,35 @@ contract BatteryPassport is ERC721, AccessControl {
     /**
      * @dev End-of-life processing.
      */
-    function decommission(uint256 tokenId, string calldata finalDataHash) external onlyRole(RECYCLER_ROLE) {
+    function decommission(uint256 tokenId, string calldata finalDataHash) external onlyRole(RECYCLER_ROLE) notDecommissioned(tokenId) {
         require(_ownerOf(tokenId) != address(0), "Battery does not exist");
         
-        _addEvent(tokenId, "RECYCLING", finalDataHash, msg.sender);
-        emit BatteryDecommissioned(tokenId, msg.sender, finalDataHash);
-        
-        // Optional: Burn the token to prevent further transfers? 
-        // Or keep it as a historical record owned by the Recycler.
-        // We'll keep it but maybe transfer to Recycler if not already.
+        // Transfer to recycler FIRST before locking
         if (ownerOf(tokenId) != msg.sender) {
             _transfer(ownerOf(tokenId), msg.sender, tokenId);
         }
-        // _burn(tokenId); // Uncomment if 'decommission' means removing from circulation entirely
+
+        _isDecommissioned[tokenId] = true;
+        _addEvent(tokenId, "RECYCLING", finalDataHash, msg.sender);
+        emit BatteryDecommissioned(tokenId, msg.sender, finalDataHash);
+    }
+
+    function isDecommissioned(uint256 tokenId) external view returns (bool) {
+        return _isDecommissioned[tokenId];
+    }
+
+    /**
+     * @dev Permanently remove a battery passport from the chain.
+     * Only Global Admin can perform this action.
+     */
+    function burn(uint256 tokenId) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(_ownerOf(tokenId) != address(0), "Battery does not exist");
+        
+        // Clean up custom mappings
+        delete _batteryEvents[tokenId];
+        delete _isDecommissioned[tokenId];
+        
+        _burn(tokenId);
     }
 
     // Internal helper
@@ -129,6 +151,17 @@ contract BatteryPassport is ERC721, AccessControl {
     // Override supportsInterface required by Solidity
     function supportsInterface(bytes4 interfaceId) public view override(ERC721, AccessControl) returns (bool) {
         return super.supportsInterface(interfaceId);
+    }
+
+    /**
+     * @dev Override _update to prevent transfers of decommissioned batteries.
+     */
+    function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
+        address from = _ownerOf(tokenId);
+        if (from != address(0) && to != address(0) && _isDecommissioned[tokenId]) {
+            revert("Battery is decommissioned and cannot be transferred");
+        }
+        return super._update(to, tokenId, auth);
     }
 
 

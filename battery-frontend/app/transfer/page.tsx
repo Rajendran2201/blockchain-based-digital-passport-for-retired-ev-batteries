@@ -45,7 +45,7 @@ export default function TransferPage() {
     };
 
     return (
-        <AccessGuard requiredRole="ADMIN">
+        <AccessGuard requiredRole={["ADMIN", "OWNER"]}>
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-2xl mx-auto px-6 py-12">
                     <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Transfer Ownership</h1>

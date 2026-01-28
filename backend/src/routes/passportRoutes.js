@@ -47,6 +47,11 @@ router.post('/usage/:batteryId', async (req, res) => {
         const tId = await StorageService.getTokenId(batteryId);
         if (tId === null) return res.status(404).json({ error: "Battery ID not found or not synced to blockchain" });
 
+        // Check finality
+        if (await BlockchainService.isDecommissioned(tId)) {
+            return res.status(403).json({ error: "Battery is decommissioned and no further actions are allowed." });
+        }
+
         const eventId = `usage-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
 
@@ -75,6 +80,11 @@ router.post('/repair/:batteryId', async (req, res) => {
         const tId = await StorageService.getTokenId(batteryId);
         console.log('[REPAIR] Token ID for', batteryId, ':', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        // Check finality
+        if (await BlockchainService.isDecommissioned(tId)) {
+            return res.status(403).json({ error: "Battery is decommissioned and no further actions are allowed." });
+        }
 
         const eventId = `maintenance-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
@@ -108,6 +118,11 @@ router.post('/transfer/:batteryId', async (req, res) => {
         console.log('[TRANSFER] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
+        // Check finality
+        if (await BlockchainService.isDecommissioned(tId)) {
+            return res.status(403).json({ error: "Battery is decommissioned and cannot be sold or transferred." });
+        }
+
         const eventId = `transfer-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[TRANSFER] Saved report with hash:', hash);
@@ -140,6 +155,11 @@ router.post('/recycle/:batteryId', async (req, res) => {
         console.log('[RECYCLE] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
+        // Check finality
+        if (await BlockchainService.isDecommissioned(tId)) {
+            return res.status(403).json({ error: "Battery is already decommissioned." });
+        }
+
         const eventId = `recycle-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[RECYCLE] Saved report with hash:', hash);
@@ -151,6 +171,32 @@ router.post('/recycle/:batteryId', async (req, res) => {
     } catch (error) {
         console.error('[RECYCLE] Error:', error);
         res.status(500).json({ error: error.message, stack: error.stack });
+    }
+});
+
+// 6. Delete Battery (Burn - Admin Only)
+router.delete('/:batteryId', async (req, res) => {
+    try {
+        const { batteryId } = req.params;
+        console.log('[DELETE] Request for battery:', batteryId);
+
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        console.log('[DELETE] Burning token on-chain:', tId);
+        const result = await BlockchainService.burnPassport(tId);
+
+        console.log('[DELETE] Cleaning up local storage...');
+        // Remove token mapping
+        await StorageService.deleteTokenId(batteryId);
+
+        // Remove manufacturing report (and potentially others, but let's start with primary)
+        await StorageService.removeReport(batteryId);
+
+        res.json({ message: 'Battery Passport Permanently Deleted', result });
+    } catch (error) {
+        console.error('[DELETE] Error:', error);
+        res.status(500).json({ error: error.message });
     }
 });
 

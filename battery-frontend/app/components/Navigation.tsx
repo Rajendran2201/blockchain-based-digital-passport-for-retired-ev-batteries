@@ -14,11 +14,11 @@ export default function Navigation() {
     const routes = [
         { path: "/", label: "Home", public: true },
         { path: "/dashboard", label: "Dashboard", role: "ADMIN" },
-        { path: "/verify", label: "Verify", public: true },
+        { path: "/verify", label: "Verify", public: false }, // Only authenticated users
         { path: "/manufacture", label: "Manufacture", role: "MANUFACTURER" },
-        { path: "/usage", label: "Usage", role: "SERVICE" },
+        { path: "/usage", label: "Usage", role: "SERVICE", allowOwner: true },
         { path: "/repair", label: "Repair", role: "SERVICE" },
-        { path: "/transfer", label: "Transfer", role: "ADMIN" }, // Updated per plan: Owner logic handled in guard
+        { path: "/transfer", label: "Transfer", role: "ADMIN", allowOwner: true },
         { path: "/recycle", label: "Recycle", role: "RECYCLER" },
     ];
 
@@ -39,7 +39,17 @@ export default function Navigation() {
                     {routes.map((route) => {
                         const isActive = pathname === route.path;
                         // Use the selected role from AuthContext for visibility if it exists
-                        const canSee = route.public || (selectedRole && (route.role === selectedRole || selectedRole === "ADMIN"));
+                        // 1. Public pages are always visible
+                        // 2. "Verify" is visible to anyone authenticated
+                        // 3. Role-specific pages require the selected role to match
+                        const canSee = route.public || (isAuthenticated && (
+                            route.path === "/verify" ||
+                            (selectedRole && (
+                                route.role === selectedRole ||
+                                selectedRole === "ADMIN" ||
+                                (route.allowOwner && selectedRole === "OWNER")
+                            ))
+                        ));
 
                         if (!canSee) return null;
 
@@ -106,13 +116,22 @@ export default function Navigation() {
                             )}
 
                             {/* Logout */}
-                            <button
-                                onClick={logout}
-                                title="Sign Out of All Sessions"
-                                className="p-2.5 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all border border-gray-100 hover:border-red-100"
-                            >
-                                <LogOut className="w-5 h-5" />
-                            </button>
+                            <div className="flex items-center gap-1 border border-gray-100 rounded-xl p-1">
+                                <Link
+                                    href="/roles"
+                                    title="Switch Workspace / Role"
+                                    className="p-2 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-50 transition-all"
+                                >
+                                    <ShieldCheck className="w-5 h-5" />
+                                </Link>
+                                <button
+                                    onClick={logout}
+                                    title="Sign Out of All Sessions"
+                                    className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                                >
+                                    <LogOut className="w-5 h-5" />
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>
