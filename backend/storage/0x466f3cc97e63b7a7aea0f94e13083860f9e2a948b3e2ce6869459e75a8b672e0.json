@@ -1,0 +1,15 @@
+{
+  "batteryId": "BAT-99",
+  "serialNumber": "SN-9999",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-28T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x81d1c1084ca23b4f995f11d53d1665142621199f0bcfeb91d62c346448791884"
+}

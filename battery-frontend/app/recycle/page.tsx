@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Recycle as RecycleIcon, Battery } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Recycle as RecycleIcon, Battery, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import AccessGuard from "../components/AccessGuard";
 
 export default function RecyclePage() {
-    const [batteryId, setBatteryId] = useState("");
+    const searchParams = useSearchParams();
+    const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
     const [form, setForm] = useState({
         decommissionDate: new Date().toISOString().split('T')[0],
         recyclingFacilityId: "RECYCLE-BASE-01",
@@ -14,8 +17,35 @@ export default function RecyclePage() {
         recoveredMaterials: "Lithium, Cobalt, Nickel"
     });
     const [loading, setLoading] = useState(false);
+    const [checkingStatus, setCheckingStatus] = useState(false);
+    const [isSold, setIsSold] = useState(false);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
+
+    const checkBatteryStatus = async (id: string) => {
+        if (!id) return;
+        setCheckingStatus(true);
+        setError("");
+        setIsSold(false);
+        try {
+            const res = await fetch(`http://localhost:4000/verify/${id}`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.report?.isSold) {
+                    setIsSold(true);
+                    setError("This battery is already sold and belongs to the buyer. Permission to decommission or process for second-life must be authorized by the new owner.");
+                }
+            }
+        } catch (err) {
+            console.error("Status check failed", err);
+        } finally {
+            setCheckingStatus(false);
+        }
+    };
+
+    useEffect(() => {
+        if (batteryId) checkBatteryStatus(batteryId);
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -56,6 +86,10 @@ export default function RecyclePage() {
         <AccessGuard requiredRole="RECYCLER">
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-2xl mx-auto px-6 py-12">
+                    <Link href={`/verify?id=${batteryId}`} className="inline-flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-gray-900 transition-colors mb-6 group">
+                        <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" />
+                        Back to Verification
+                    </Link>
                     <div className="flex items-center gap-4 mb-8">
                         <div className="bg-red-900 p-3 rounded-2xl shadow-lg shadow-red-900/20">
                             <RecycleIcon className="w-8 h-8 text-white" />
@@ -73,12 +107,14 @@ export default function RecyclePage() {
                                         required
                                         value={batteryId}
                                         onChange={e => setBatteryId(e.target.value)}
+                                        onBlur={() => checkBatteryStatus(batteryId)}
                                         suppressHydrationWarning
                                         className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 pl-11 text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-900/10 focus:border-red-900 transition-all font-mono font-bold"
                                         placeholder="BAT-XXXX-XXX"
                                     />
                                     <Battery className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
                                 </div>
+                                {checkingStatus && <p className="text-[10px] text-gray-400 mt-1 animate-pulse font-bold italic">Checking ownership locks...</p>}
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -139,13 +175,15 @@ export default function RecyclePage() {
 
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || isSold || checkingStatus}
                                 suppressHydrationWarning
-                                className="w-full bg-red-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${isSold
+                                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                                    : "bg-red-900 text-white hover:bg-black hover:shadow-xl active:scale-95"}`}
                             >
                                 {loading ? "Processing..." : (
                                     <>
-                                        Update Battery Lifecycle State
+                                        {isSold ? "Operation Locked - Battery Sold" : "Update Battery Lifecycle State"}
                                     </>
                                 )}
                             </button>

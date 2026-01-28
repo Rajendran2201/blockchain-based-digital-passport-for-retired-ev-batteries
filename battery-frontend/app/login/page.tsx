@@ -35,7 +35,7 @@ export default function LoginPage() {
             }
 
             login(data);
-            router.push("/roles");
+            router.push("/portal");
         } catch (err: any) {
             setError(err.message);
         } finally {

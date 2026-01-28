@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Send, User, ShieldAlert } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Send, User, ShieldAlert, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import AccessGuard from "../components/AccessGuard";
 
 export default function TransferPage() {
-    const [batteryId, setBatteryId] = useState("");
+    const searchParams = useSearchParams();
+    const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
     const [form, setForm] = useState({
         toOwner: "",
         transferDate: new Date().toISOString().slice(0, 16),
@@ -14,8 +17,35 @@ export default function TransferPage() {
         buyerSignature: ""
     });
     const [loading, setLoading] = useState(false);
+    const [checkingStatus, setCheckingStatus] = useState(false);
+    const [isSold, setIsSold] = useState(false);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
+
+    const checkBatteryStatus = async (id: string) => {
+        if (!id) return;
+        setCheckingStatus(true);
+        setError("");
+        setIsSold(false);
+        try {
+            const res = await fetch(`http://localhost:4000/verify/${id}`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.report?.isSold) {
+                    setIsSold(true);
+                    setError("This battery is already sold and ownership is locked. No further transfers are allowed.");
+                }
+            }
+        } catch (err) {
+            console.error("Status check failed", err);
+        } finally {
+            setCheckingStatus(false);
+        }
+    };
+
+    useEffect(() => {
+        if (batteryId) checkBatteryStatus(batteryId);
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -35,7 +65,10 @@ export default function TransferPage() {
                 })
             });
 
-            if (!res.ok) throw new Error("Transfer failed");
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || "Transfer failed");
+            }
             setResult(await res.json());
         } catch (err: any) {
             setError(err.message);
@@ -48,6 +81,10 @@ export default function TransferPage() {
         <AccessGuard requiredRole={["ADMIN", "OWNER"]}>
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-2xl mx-auto px-6 py-12">
+                    <Link href={`/verify?id=${batteryId}`} className="inline-flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-gray-900 transition-colors mb-6 group">
+                        <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" />
+                        Back to Verification
+                    </Link>
                     <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Transfer Ownership</h1>
 
                     <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
@@ -59,10 +96,12 @@ export default function TransferPage() {
                                     required
                                     value={batteryId}
                                     onChange={e => setBatteryId(e.target.value)}
+                                    onBlur={() => checkBatteryStatus(batteryId)}
                                     suppressHydrationWarning
                                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-medium"
                                     placeholder="Target ID (e.g. BAT-101)"
                                 />
+                                {checkingStatus && <p className="text-[10px] text-gray-400 mt-1 animate-pulse font-bold">Checking ledger status...</p>}
                             </div>
 
                             <div className="h-px bg-gray-100" />
@@ -141,13 +180,15 @@ export default function TransferPage() {
 
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || isSold || checkingStatus}
                                 suppressHydrationWarning
-                                className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black disabled:opacity-50 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${isSold
+                                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                                    : "bg-gray-900 text-white hover:bg-black hover:shadow-xl active:scale-95"}`}
                             >
                                 {loading ? "Authorizing..." : (
                                     <>
-                                        Complete Transfer <Send className="w-4 h-4" />
+                                        {isSold ? "Transfer Locked - Battery Sold" : "Complete Transfer"} <Send className="w-4 h-4" />
                                     </>
                                 )}
                             </button>

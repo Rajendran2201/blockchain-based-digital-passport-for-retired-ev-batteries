@@ -2,14 +2,17 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck, ShoppingCart, Tag } from "lucide-react";
 import AccessGuard from "../components/AccessGuard";
 import { useAuth } from "../context/AuthContext";
+import Link from "next/link";
 
 export default function VerifyPage() {
     const router = useRouter();
     const { selectedRole } = useAuth();
     const searchParams = useSearchParams();
+    const from = searchParams.get("from");
+    console.log("[VerifyPage] Referred from:", from);
     const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
     const [verifyResult, setVerifyResult] = useState<any>(null);
     const [batteryHistory, setBatteryHistory] = useState<any[]>([]);
@@ -78,11 +81,22 @@ export default function VerifyPage() {
 
     const getEventType = (evt: any) => {
         if (evt.index === 0) return "MANUFACTURING";
+        if (evt.data?.buyerName !== undefined) return "BATTERY SOLD";
         if (evt.data?.mileage !== undefined) return "USAGE SNAPSHOT";
         if (evt.data?.repairType !== undefined) return "REPAIR / SERVICE";
         if (evt.data?.toOwner !== undefined) return "OWNERSHIP TRANSFER";
         if (evt.data?.recyclingFacilityId !== undefined) return "DECOMMISSION";
         return "UNKNOWN EVENT";
+    };
+
+    const getEventIcon = (evt: any) => {
+        if (evt.index === 0) return <Hash className="w-5 h-5 text-purple-600" />;
+        if (evt.data?.buyerName !== undefined) return <ShoppingCart className="w-5 h-5 text-green-600" />;
+        if (evt.data?.mileage !== undefined) return <Clock className="w-5 h-5 text-blue-600" />;
+        if (evt.data?.repairType !== undefined) return <Calendar className="w-5 h-5 text-amber-600" />;
+        if (evt.data?.toOwner !== undefined) return <Tag className="w-5 h-5 text-emerald-600" />;
+        if (evt.data?.recyclingFacilityId !== undefined) return <XCircle className="w-5 h-5 text-red-600" />;
+        return <Calendar className="w-5 h-5 text-gray-400" />;
     };
 
     useEffect(() => {
@@ -95,6 +109,18 @@ export default function VerifyPage() {
         <AccessGuard>
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-4xl mx-auto px-6 py-12">
+                    <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+                        <div className="flex gap-4">
+                            <Link href="/portal" className="text-sm font-bold text-gray-400 hover:text-gray-900 flex items-center gap-2">
+                                <ArrowRight className="w-4 h-4 rotate-180" /> Portal
+                            </Link>
+                            {from === "marketplace" && (
+                                <Link href="/marketplace" className="text-sm font-bold text-gray-900 flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-lg group">
+                                    <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> Back to Marketplace
+                                </Link>
+                            )}
+                        </div>
+                    </div>
                     <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Verify Asset</h1>
 
                     {/* Search Bar */}
@@ -145,7 +171,7 @@ export default function VerifyPage() {
                                     </div>
                                 </div>
 
-                                {verifyResult.isDecommissioned && (
+                                {verifyResult.status === 3 && (
                                     <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
                                         <XCircle className="w-6 h-6 text-red-400" />
                                         <div className="flex flex-col">
@@ -154,10 +180,19 @@ export default function VerifyPage() {
                                         </div>
                                     </div>
                                 )}
+                                {verifyResult.report?.isSold && (
+                                    <div className="bg-amber-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
+                                        <CheckCircle2 className="w-6 h-6 text-amber-400" />
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-black uppercase tracking-widest">Ownership Locked</span>
+                                            <span className="text-lg font-bold">SOLD</span>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Action Buttons based on Role */}
-                            {verifyResult.integrity && !verifyResult.isDecommissioned && (
+                            {verifyResult.integrity && !verifyResult.isDecommissioned && !verifyResult.report?.isSold && (
                                 <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
                                     <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">Available Actions</h3>
                                     <div className="flex flex-wrap gap-4">
@@ -211,7 +246,19 @@ export default function VerifyPage() {
                                 </div>
                             )}
 
-                            {verifyResult.isDecommissioned && (
+                            {from === 'marketplace' && (
+                                <div className="flex justify-center pt-4">
+                                    <button
+                                        onClick={() => router.push("/marketplace")}
+                                        className="flex items-center gap-2 bg-white text-gray-900 px-8 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-all active:scale-95 border border-gray-200 shadow-sm group"
+                                    >
+                                        <ArrowRight className="w-5 h-5 rotate-180 group-hover:-translate-x-1 transition-transform" />
+                                        Return to Marketplace
+                                    </button>
+                                </div>
+                            )}
+
+                            {verifyResult.status === 3 && (
                                 <div className="bg-gray-50 border border-gray-200 rounded-3xl p-8 text-center">
                                     <div className="max-w-md mx-auto space-y-3">
                                         <ShieldCheck className="w-12 h-12 text-gray-300 mx-auto" />
@@ -233,7 +280,7 @@ export default function VerifyPage() {
                                             <div className="flex justify-between items-start mb-4">
                                                 <div className="flex items-center gap-3">
                                                     <div className="bg-gray-50 p-2 rounded-lg">
-                                                        {evt.data?.mileage ? <Clock className="w-5 h-5 text-blue-600" /> : <Calendar className="w-5 h-5 text-gray-500" />}
+                                                        {getEventIcon(evt)}
                                                     </div>
                                                     <div>
                                                         <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>

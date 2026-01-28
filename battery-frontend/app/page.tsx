@@ -36,7 +36,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-4">
               {isAuthenticated ? (
                 <Link
-                  href="/roles"
+                  href="/portal"
                   className="flex items-center justify-center gap-3 bg-gray-900 text-white px-10 py-5 rounded-2xl font-bold hover:bg-black transition-all shadow-xl hover:shadow-2xl active:scale-95"
                 >
                   Enter Workspace <ArrowRight className="w-5 h-5" />

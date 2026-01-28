@@ -1,0 +1,16 @@
+{
+  "batteryId": "BAT-008",
+  "serialNumber": "SN-80001",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-28T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x6c5a8f5d378b15bb6130bde13589c1ab444511555711a7d2d2026a51a2364531",
+  "lifecycleState": "SecondLife"
+}

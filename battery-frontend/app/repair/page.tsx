@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Save } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Save, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import AccessGuard from "../components/AccessGuard";
 
 export default function RepairPage() {
-    const [batteryId, setBatteryId] = useState("");
+    const searchParams = useSearchParams();
+    const [batteryId, setBatteryId] = useState(searchParams.get("id") || "");
     const [form, setForm] = useState({
         serviceDate: new Date().toISOString().slice(0, 16),
         serviceProviderId: "SERVICE-001",
@@ -24,21 +27,19 @@ export default function RepairPage() {
         setCheckingStatus(true);
         setError("");
         try {
-            const res = await fetch(`http://localhost:4000/api/passport/history/${id}`);
+            const res = await fetch(`http://localhost:4000/verify/${id}`);
             if (!res.ok) throw new Error("Battery ID not found");
-            const history = await res.json();
+            const data = await res.json();
 
-            const decommissionEvent = history.slice().reverse().find((h: any) => h.data?.recyclingFacilityId);
-
-            if (decommissionEvent && decommissionEvent.data) {
-                const state = decommissionEvent.data.finalState;
-                if (state === "Disposed") {
-                    setLifecycleState("Deactivated");
-                } else if (state === "Recycled") {
-                    setLifecycleState("Recycled");
-                } else {
-                    setLifecycleState("SecondLife");
-                }
+            if (data.report?.isSold) {
+                setLifecycleState("Sold - Locked");
+                setError("This battery is already sold. No further maintenance records are allowed.");
+            } else if (data.status === 3) {
+                setLifecycleState("Deactivated");
+            } else if (data.status === 2) {
+                setLifecycleState("Recycled");
+            } else if (data.status === 1) {
+                setLifecycleState("SecondLife");
             } else {
                 setLifecycleState("Active");
             }
@@ -49,6 +50,10 @@ export default function RepairPage() {
             setCheckingStatus(false);
         }
     };
+
+    useEffect(() => {
+        if (batteryId) checkBatteryStatus(batteryId);
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -88,6 +93,10 @@ export default function RepairPage() {
         <AccessGuard requiredRole="SERVICE">
             <div className="min-h-screen bg-gray-50/50">
                 <main className="max-w-2xl mx-auto px-6 py-12">
+                    <Link href={`/verify?id=${batteryId}`} className="inline-flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-gray-900 transition-colors mb-6 group">
+                        <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" />
+                        Back to Verification
+                    </Link>
                     <h1 className="text-3xl font-extrabold text-gray-900 mb-8 tracking-tight">Log Repair</h1>
 
                     <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-8">
@@ -190,16 +199,16 @@ export default function RepairPage() {
 
                             <button
                                 type="submit"
-                                disabled={loading || lifecycleState === "Deactivated" || lifecycleState === "Recycled" || checkingStatus}
+                                disabled={loading || lifecycleState === "Deactivated" || lifecycleState === "Recycled" || lifecycleState === "Sold - Locked" || checkingStatus}
                                 suppressHydrationWarning
-                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${lifecycleState === "Deactivated" || lifecycleState === "Recycled"
+                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${lifecycleState === "Deactivated" || lifecycleState === "Recycled" || lifecycleState === "Sold - Locked"
                                     ? "bg-gray-400 cursor-not-allowed opacity-50"
                                     : "bg-gray-900 text-white hover:bg-black hover:shadow-xl active:scale-95"
                                     }`}
                             >
                                 {loading ? "Processing..." : (
                                     <>
-                                        {lifecycleState === "Deactivated" || lifecycleState === "Recycled" ? "Battery Locked - Lifecycle Ended" : "Log Repair"}
+                                        {lifecycleState === "Deactivated" || lifecycleState === "Recycled" || lifecycleState === "Sold - Locked" ? `Battery Locked - ${lifecycleState}` : "Log Repair"}
                                     </>
                                 )}
                             </button>

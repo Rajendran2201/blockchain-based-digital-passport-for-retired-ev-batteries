@@ -107,11 +107,20 @@ async function listBatteries() {
   return batteries;
 }
 
+async function listSecondLifeBatteries() {
+  const all = await listBatteries();
+  // We check for "SecondLife" status. 
+  // In the recycle flow, we might save this in the main record or we check hisotry.
+  // For now, we assume the latest status is in the main record or we check a specific flag.
+  return all.filter(b => b.lifecycleState === "SecondLife" && !b.isSold);
+}
+
 module.exports = {
   saveReport,
   loadReport,
   getReportPath,
   listBatteries,
+  listSecondLifeBatteries,
   saveTokenId,
   getTokenId,
   deleteTokenId,

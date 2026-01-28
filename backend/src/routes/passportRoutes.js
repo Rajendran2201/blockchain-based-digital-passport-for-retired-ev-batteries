@@ -16,19 +16,21 @@ router.post('/manufacture', async (req, res) => {
         }
 
         const batteryId = data.batteryId || "BAT-" + Date.now();
+        const idHash = HashService.hashBatteryId(batteryId);
+        data.idHash = idHash; // Store hash in metadata
 
         // New storage returns { filePath, hash }
         const { hash } = await StorageService.saveReport(batteryId, data);
 
         // Target owner address (default to OEM #0 if not provided)
         const toAddress = data.ownerAddress || "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-        console.log(`[MANUFACTURE] Minting for battery ${batteryId} to owner: ${toAddress}`);
+        console.log(`[MANUFACTURE] Minting for battery ${batteryId} with Hash: ${idHash} to owner: ${toAddress}`);
         const { tx, tokenId } = await BlockchainService.mintPassport(toAddress, hash);
 
         // Save mapping
         await StorageService.saveTokenId(batteryId, tokenId);
 
-        res.json({ message: 'Passport Minted', batteryId, tokenId, txHash: tx.hash });
+        res.json({ message: 'Passport Minted', batteryId, tokenId, idHash, txHash: tx.hash });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: error.message });
@@ -49,6 +51,11 @@ router.post('/usage/:batteryId', async (req, res) => {
         const tId = await StorageService.getTokenId(batteryId);
         console.log(`[Usage] Battery: ${batteryId}, TokenID: ${tId}`);
         if (tId === null) return res.status(404).json({ error: "Battery ID not found or not synced to blockchain" });
+
+        const battery = await StorageService.loadReport(batteryId);
+        if (battery && battery.isSold) {
+            return res.status(403).json({ error: "Battery is sold and no further updates are allowed." });
+        }
 
         // Check finality - block only if Disposed (3). SecondLife(1) and Recycled(2) are okay.
         const status = await BlockchainService.getBatteryStatus(tId);
@@ -88,6 +95,11 @@ router.post('/repair/:batteryId', async (req, res) => {
         console.log('[REPAIR] Token ID for', batteryId, ':', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
+        const battery = await StorageService.loadReport(batteryId);
+        if (battery && battery.isSold) {
+            return res.status(403).json({ error: "Battery is sold and no further updates are allowed." });
+        }
+
         // Check finality - block only if Disposed (3)
         const status = await BlockchainService.getBatteryStatus(tId);
         if (status === 3) {
@@ -125,6 +137,11 @@ router.post('/transfer/:batteryId', async (req, res) => {
         const tId = await StorageService.getTokenId(batteryId);
         console.log('[TRANSFER] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
+
+        const battery = await StorageService.loadReport(batteryId);
+        if (battery && battery.isSold) {
+            return res.status(403).json({ error: "Battery is sold and cannot be transferred." });
+        }
 
         // Check finality - block only if Disposed (3)
         const status = await BlockchainService.getBatteryStatus(tId);
@@ -170,6 +187,11 @@ router.post('/recycle/:batteryId', async (req, res) => {
         console.log('[RECYCLE] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
+        const battery = await StorageService.loadReport(batteryId);
+        if (battery && battery.isSold) {
+            return res.status(403).json({ error: "Battery is sold and cannot be recycled." });
+        }
+
         // Check finality - block only if already Disposed (3)
         const status = await BlockchainService.getBatteryStatus(tId);
         if (status === 3) {
@@ -182,6 +204,11 @@ router.post('/recycle/:batteryId', async (req, res) => {
 
         console.log('[RECYCLE] Calling blockchain decommission with role RECYCLER and state:', data.finalState);
         const result = await BlockchainService.decommission(tId, hash, data.finalState);
+
+        // Update main record state
+        battery.lifecycleState = data.finalState || "Recycled";
+        await StorageService.saveReport(batteryId, battery);
+
         console.log('[RECYCLE] Success:', result.hash);
         res.json({ message: `Battery Decommissioned as ${data.finalState || 'Recycled'}`, result });
     } catch (error) {

@@ -9,9 +9,6 @@ router.get("/:batteryId", async (req, res) => {
   const { batteryId } = req.params;
 
   try {
-    const reportPath = await getReportPath(batteryId);
-    const computedHash = hashFile(reportPath);
-
     // Check the first event (MANUFACTURING) at index 0
     // Try converting batteryId to integer explicitly if it's "0"
     const tId = await require("../services/storage.service").getTokenId(batteryId);
@@ -37,21 +34,39 @@ router.get("/:batteryId", async (req, res) => {
       const decommissioned = await isDecommissioned(tId);
       const event = await readLifecycleEvent(tId, 0);
       const onChainHash = event.dataHash;
-      const report = await loadReport(batteryId);
 
-      if (!report) {
+      const currentReport = await loadReport(batteryId);
+      const originalReport = await loadReport(onChainHash);
+
+      if (!currentReport) {
         return res.status(404).json({
           error: "Data Missing",
-          details: `Blockchain record for Token ${tId} found, but local JSON report is missing.`
+          details: `Local JSON report for ${batteryId} is missing.`
         });
       }
 
+      // Semantic Integrity Check: 
+      // Compare fields from original report to current report
+      let integrity = true;
+      if (!originalReport) {
+        integrity = false;
+      } else {
+        for (const key in originalReport) {
+          if (JSON.stringify(originalReport[key]) !== JSON.stringify(currentReport[key])) {
+            integrity = false;
+            break;
+          }
+        }
+      }
+
+      const status = await require("../services/blockchain.service").getBatteryStatus(tId);
+
       res.json({
-        integrity: computedHash === onChainHash,
+        integrity,
         onChainHash,
-        computedHash,
-        report,
-        isDecommissioned: decommissioned
+        report: currentReport,
+        isDecommissioned: decommissioned,
+        status: Number(status)
       });
     } catch (bcError) {
       console.error("[VerifyRoutes] Blockchain Error:", bcError.message);

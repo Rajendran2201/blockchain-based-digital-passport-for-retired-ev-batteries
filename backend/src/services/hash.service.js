@@ -1,4 +1,4 @@
-const { keccak256 } = require("ethers");
+const { keccak256, id } = require("ethers");
 const fs = require("fs");
 
 function hashFile(path) {
@@ -6,4 +6,8 @@ function hashFile(path) {
   return keccak256(data);
 }
 
-module.exports = { hashFile };
+function hashBatteryId(batteryId) {
+  return id(batteryId); // Keccak256 hash of the string
+}
+
+module.exports = { hashFile, hashBatteryId };
