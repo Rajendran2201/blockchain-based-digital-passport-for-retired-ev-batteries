@@ -24,10 +24,13 @@ contract BatteryPassport is ERC721, AccessControl {
         address author;
     }
 
+    // Enums
+    enum BatteryStatus { Active, SecondLife, Recycled, Disposed }
+
     // Mappings
     // tokenId => LifecycleEvent[]
     mapping(uint256 => LifecycleEvent[]) private _batteryEvents;
-    mapping(uint256 => bool) private _isDecommissioned;
+    mapping(uint256 => BatteryStatus) private _batteryStatus;
     
     // Mapping to valid event types for specific roles (optional strict enforcement, 
     // but for flexibility we'll check roles in functions)
@@ -35,10 +38,10 @@ contract BatteryPassport is ERC721, AccessControl {
     // Events
     event PassportMinted(uint256 indexed tokenId, address indexed manufacturer, string metadataHash);
     event LifecycleEventAdded(uint256 indexed tokenId, string eventType, string dataHash, address indexed author);
-    event BatteryDecommissioned(uint256 indexed tokenId, address indexed recycler, string finalHash);
+    event BatteryDecommissioned(uint256 indexed tokenId, address indexed recycler, BatteryStatus finalStatus, string finalHash);
 
-    modifier notDecommissioned(uint256 tokenId) {
-        require(!_isDecommissioned[tokenId], "Battery is decommissioned and cannot be modified");
+    modifier notDisposed(uint256 tokenId) {
+        require(_batteryStatus[tokenId] != BatteryStatus.Disposed, "Battery is disposed and cannot be modified");
         _;
     }
 
@@ -72,7 +75,7 @@ contract BatteryPassport is ERC721, AccessControl {
      * @param eventTypeString String identifier of event type (e.g. "USAGE", "MAINTENANCE")
      * @param dataHash IPFS hash/content hash of the event details
      */
-    function addEvent(uint256 tokenId, string calldata eventTypeString, string calldata dataHash) external notDecommissioned(tokenId) {
+    function addEvent(uint256 tokenId, string calldata eventTypeString, string calldata dataHash) external notDisposed(tokenId) {
         require(_ownerOf(tokenId) != address(0), "Battery does not exist");
         
         bytes32 eventType = keccak256(abi.encodePacked(eventTypeString));
@@ -95,21 +98,30 @@ contract BatteryPassport is ERC721, AccessControl {
     /**
      * @dev End-of-life processing.
      */
-    function decommission(uint256 tokenId, string calldata finalDataHash) external onlyRole(RECYCLER_ROLE) notDecommissioned(tokenId) {
+    function decommission(uint256 tokenId, BatteryStatus newStatus, string calldata finalDataHash) external onlyRole(RECYCLER_ROLE) notDisposed(tokenId) {
         require(_ownerOf(tokenId) != address(0), "Battery does not exist");
+        require(newStatus != BatteryStatus.Active, "Cannot decommission back to Active");
         
         // Transfer to recycler FIRST before locking
         if (ownerOf(tokenId) != msg.sender) {
             _transfer(ownerOf(tokenId), msg.sender, tokenId);
         }
 
-        _isDecommissioned[tokenId] = true;
-        _addEvent(tokenId, "RECYCLING", finalDataHash, msg.sender);
-        emit BatteryDecommissioned(tokenId, msg.sender, finalDataHash);
+        _batteryStatus[tokenId] = newStatus;
+        string memory eventTypeStr = "RECYCLING";
+        if (newStatus == BatteryStatus.SecondLife) eventTypeStr = "SECOND_LIFE";
+        else if (newStatus == BatteryStatus.Disposed) eventTypeStr = "DISPOSAL";
+
+        _addEvent(tokenId, eventTypeStr, finalDataHash, msg.sender);
+        emit BatteryDecommissioned(tokenId, msg.sender, newStatus, finalDataHash);
+    }
+
+    function getBatteryStatus(uint256 tokenId) external view returns (BatteryStatus) {
+        return _batteryStatus[tokenId];
     }
 
     function isDecommissioned(uint256 tokenId) external view returns (bool) {
-        return _isDecommissioned[tokenId];
+        return _batteryStatus[tokenId] != BatteryStatus.Active;
     }
 
     /**
@@ -121,7 +133,7 @@ contract BatteryPassport is ERC721, AccessControl {
         
         // Clean up custom mappings
         delete _batteryEvents[tokenId];
-        delete _isDecommissioned[tokenId];
+        delete _batteryStatus[tokenId];
         
         _burn(tokenId);
     }
@@ -158,8 +170,8 @@ contract BatteryPassport is ERC721, AccessControl {
      */
     function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
         address from = _ownerOf(tokenId);
-        if (from != address(0) && to != address(0) && _isDecommissioned[tokenId]) {
-            revert("Battery is decommissioned and cannot be transferred");
+        if (from != address(0) && to != address(0) && _batteryStatus[tokenId] == BatteryStatus.Disposed) {
+            revert("Battery is disposed and cannot be transferred");
         }
         return super._update(to, tokenId, auth);
     }

@@ -1,8 +1,0 @@
-{
-  "transferDate": "2026-01-27T18:06:27.404Z",
-  "fromOwner": "John",
-  "toOwner": "Doe",
-  "updatedSOH": 95,
-  "sellerSignature": "sign1",
-  "buyerSignature": "sign2"
-}

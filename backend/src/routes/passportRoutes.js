@@ -20,7 +20,9 @@ router.post('/manufacture', async (req, res) => {
         // New storage returns { filePath, hash }
         const { hash } = await StorageService.saveReport(batteryId, data);
 
-        const toAddress = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+        // Target owner address (default to OEM #0 if not provided)
+        const toAddress = data.ownerAddress || "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+        console.log(`[MANUFACTURE] Minting for battery ${batteryId} to owner: ${toAddress}`);
         const { tx, tokenId } = await BlockchainService.mintPassport(toAddress, hash);
 
         // Save mapping
@@ -45,15 +47,20 @@ router.post('/usage/:batteryId', async (req, res) => {
         }
 
         const tId = await StorageService.getTokenId(batteryId);
+        console.log(`[Usage] Battery: ${batteryId}, TokenID: ${tId}`);
         if (tId === null) return res.status(404).json({ error: "Battery ID not found or not synced to blockchain" });
 
-        // Check finality
-        if (await BlockchainService.isDecommissioned(tId)) {
-            return res.status(403).json({ error: "Battery is decommissioned and no further actions are allowed." });
+        // Check finality - block only if Disposed (3). SecondLife(1) and Recycled(2) are okay.
+        const status = await BlockchainService.getBatteryStatus(tId);
+        console.log(`[Usage] On-chain status for Token ${tId}: ${status}`);
+        if (status === 3) {
+            console.log(`[Usage] Refusing update: Battery is disposed (status 3).`);
+            return res.status(403).json({ error: "ERROR_DISPOSED_BY_CONTRACT: Battery is disposed and no further actions are allowed." });
         }
 
         const eventId = `usage-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
+        console.log(`[Usage] Saved report: ${hash}`);
 
         const result = await BlockchainService.addEvent(tId, 'USAGE', hash, "OEM");
         res.json({ message: 'Usage Recorded', result });
@@ -81,9 +88,10 @@ router.post('/repair/:batteryId', async (req, res) => {
         console.log('[REPAIR] Token ID for', batteryId, ':', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
-        // Check finality
-        if (await BlockchainService.isDecommissioned(tId)) {
-            return res.status(403).json({ error: "Battery is decommissioned and no further actions are allowed." });
+        // Check finality - block only if Disposed (3)
+        const status = await BlockchainService.getBatteryStatus(tId);
+        if (status === 3) {
+            return res.status(403).json({ error: "Battery is disposed and no further actions are allowed." });
         }
 
         const eventId = `maintenance-${Date.now()}`;
@@ -118,19 +126,26 @@ router.post('/transfer/:batteryId', async (req, res) => {
         console.log('[TRANSFER] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
-        // Check finality
-        if (await BlockchainService.isDecommissioned(tId)) {
-            return res.status(403).json({ error: "Battery is decommissioned and cannot be sold or transferred." });
+        // Check finality - block only if Disposed (3)
+        const status = await BlockchainService.getBatteryStatus(tId);
+        if (status === 3) {
+            return res.status(403).json({ error: "Battery is disposed and cannot be sold or transferred." });
         }
 
         const eventId = `transfer-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[TRANSFER] Saved report with hash:', hash);
 
-        console.log('[TRANSFER] Calling blockchain addEvent with role OEM...');
-        const result = await BlockchainService.addEvent(tId, 'TRANSFER', hash, "OEM");
+        // 1. Log the transfer event
+        console.log('[TRANSFER] Logging event on-chain...');
+        await BlockchainService.addEvent(tId, 'TRANSFER', hash, "OEM");
+
+        // 2. Perform actual ownership transfer of the NFT
+        console.log('[TRANSFER] Performing NFT transfer to:', data.toOwner);
+        const result = await BlockchainService.transferPassport(tId, data.toOwner);
+
         console.log('[TRANSFER] Success:', result.hash);
-        res.json({ message: 'Transfer Recorded', result });
+        res.json({ message: 'Ownership Transferred Successfully', result, txHash: result.hash });
     } catch (error) {
         console.error('[TRANSFER] Error:', error);
         res.status(500).json({ error: error.message, stack: error.stack });
@@ -155,19 +170,20 @@ router.post('/recycle/:batteryId', async (req, res) => {
         console.log('[RECYCLE] Token ID:', tId);
         if (tId === null) return res.status(404).json({ error: "Battery not found" });
 
-        // Check finality
-        if (await BlockchainService.isDecommissioned(tId)) {
-            return res.status(403).json({ error: "Battery is already decommissioned." });
+        // Check finality - block only if already Disposed (3)
+        const status = await BlockchainService.getBatteryStatus(tId);
+        if (status === 3) {
+            return res.status(403).json({ error: "Battery is already disposed." });
         }
 
         const eventId = `recycle-${Date.now()}`;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[RECYCLE] Saved report with hash:', hash);
 
-        console.log('[RECYCLE] Calling blockchain decommission with role RECYCLER...');
-        const result = await BlockchainService.decommission(tId, hash);
+        console.log('[RECYCLE] Calling blockchain decommission with role RECYCLER and state:', data.finalState);
+        const result = await BlockchainService.decommission(tId, hash, data.finalState);
         console.log('[RECYCLE] Success:', result.hash);
-        res.json({ message: 'Battery Decommissioned', result });
+        res.json({ message: `Battery Decommissioned as ${data.finalState || 'Recycled'}`, result });
     } catch (error) {
         console.error('[RECYCLE] Error:', error);
         res.status(500).json({ error: error.message, stack: error.stack });

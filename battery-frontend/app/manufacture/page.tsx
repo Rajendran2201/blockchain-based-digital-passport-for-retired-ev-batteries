@@ -12,7 +12,8 @@ export default function ManufacturePage() {
         capacityKWh: 60,
         manufacturingDate: new Date().toISOString().split('T')[0],
         manufacturerId: "MFG-12345",
-        carbonAmount: 100
+        carbonAmount: 100,
+        ownerAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
     });
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
@@ -148,6 +149,20 @@ export default function ManufacturePage() {
                                     />
                                     <span className="absolute right-4 top-3.5 text-gray-400 text-sm font-medium">kgCO2e</span>
                                 </div>
+                            </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Owner Assignment</label>
+                                <input
+                                    required
+                                    value={form.ownerAddress}
+                                    onChange={e => setForm({ ...form, ownerAddress: e.target.value })}
+                                    suppressHydrationWarning
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all font-mono text-sm"
+                                    placeholder="Initial Owner Address (0x...)"
+                                />
                             </div>
 
                             <button

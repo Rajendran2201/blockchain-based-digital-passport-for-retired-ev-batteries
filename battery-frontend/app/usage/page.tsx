@@ -119,7 +119,7 @@ export default function UsagePage() {
                                     }`}>
                                     <Activity className="w-3.5 h-3.5" />
                                     Current Status: {lifecycleState}
-                                    {(lifecycleState === "Deactivated" || lifecycleState === "Recycled") && " (Updates Locked)"}
+                                    {(lifecycleState === "Deactivated") && " (Updates Locked)"}
                                 </div>
                             )}
 
@@ -179,16 +179,16 @@ export default function UsagePage() {
 
                             <button
                                 type="submit"
-                                disabled={loading || lifecycleState === "Deactivated" || lifecycleState === "Recycled" || checkingStatus}
+                                disabled={loading || lifecycleState === "Deactivated" || checkingStatus}
                                 suppressHydrationWarning
-                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${lifecycleState === "Deactivated" || lifecycleState === "Recycled"
+                                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${lifecycleState === "Deactivated"
                                     ? "bg-gray-400 cursor-not-allowed opacity-50"
                                     : "bg-gray-900 text-white hover:bg-black hover:shadow-xl active:scale-95"
                                     }`}
                             >
                                 {loading ? "Saving..." : (
                                     <>
-                                        {lifecycleState === "Deactivated" || lifecycleState === "Recycled" ? "Battery Locked - Lifecycle Ended" : (
+                                        {lifecycleState === "Deactivated" ? "Battery Locked - Lifecycle Ended" : (
                                             <>
                                                 <Activity className="w-5 h-5" /> Log Update
                                             </>

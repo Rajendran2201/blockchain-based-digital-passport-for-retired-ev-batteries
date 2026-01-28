@@ -1,8 +1,0 @@
-{
-  "serviceDate": "2026-01-26T16:04:00.000Z",
-  "serviceProviderId": "SERVICE-001",
-  "repairType": "ComponentReplacement",
-  "postRepairSOH": 98,
-  "technicianSignature": "dasd",
-  "replacedComponents": []
-}
