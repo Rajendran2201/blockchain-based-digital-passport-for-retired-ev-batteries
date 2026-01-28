@@ -7,6 +7,7 @@ const bodyParser = require("body-parser");
 const batteryRoutes = require("./routes/battery.routes");
 const verifyRoutes = require("./routes/verify.routes");
 const passportRoutes = require("./routes/passportRoutes");
+const authRoutes = require("./routes/auth.routes");
 
 const app = express();
 app.use(cors());
@@ -20,6 +21,7 @@ app.get("/health", (req, res) => {
 app.use("/battery", batteryRoutes);
 app.use("/verify", verifyRoutes);
 app.use("/api/passport", passportRoutes);
+app.use("/api/auth", authRoutes);
 
 app.listen(4000, () =>
   console.log("Backend running on http://localhost:4000")
