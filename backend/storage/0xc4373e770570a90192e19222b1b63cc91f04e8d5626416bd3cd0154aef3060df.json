@@ -1,9 +1,9 @@
 {
-  "batteryId": "BAT-99",
-  "serialNumber": "SN-9999",
+  "batteryId": "BAT-004",
+  "serialNumber": "SN-8000",
   "chemistryType": "LFP",
   "capacityKWh": 60,
-  "manufacturingDate": "2026-01-28T00:00:00.000Z",
+  "manufacturingDate": "2026-01-29T00:00:00.000Z",
   "manufacturerId": "MFG-12345",
   "carbonAmount": 100,
   "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
@@ -11,5 +11,5 @@
     "amount": 100,
     "unit": "kgCO2e"
   },
-  "idHash": "0x81d1c1084ca23b4f995f11d53d1665142621199f0bcfeb91d62c346448791884"
+  "idHash": "0xf4d5a8979f14616a777e530071e58553b48aadd195056d99522691f6f0375e6d"
 }

@@ -1,5 +1,5 @@
 {
-  "decommissionDate": "2026-01-28T00:00:00.000Z",
+  "decommissionDate": "2026-01-29T00:00:00.000Z",
   "recyclingFacilityId": "RECYCLE-BASE-01",
   "finalSOH": 80,
   "finalState": "SecondLife",
@@ -9,5 +9,5 @@
     "Cobalt",
     "Nickel"
   ],
-  "certificateOfDestruction": "CERT-1769624572675"
+  "certificateOfDestruction": "CERT-1769660251630"
 }

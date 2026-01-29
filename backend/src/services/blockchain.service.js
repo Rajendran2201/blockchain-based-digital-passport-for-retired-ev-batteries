@@ -76,23 +76,40 @@ function contractFor(role) {
   return new ethers.Contract(CONTRACT_ADDRESS, abi, wallets[role]);
 }
 
+// Blockchain Service v2.1 - Enhanced Event Parsing
 async function mintPassport(toAddress, dataHash) {
   return await withLock("OEM", async () => {
     const contract = contractFor("OEM"); // Manufacturer
     const nonce = await getNextNonce("OEM");
+
+    console.log(`[BC-SERVICE] Minting for ${toAddress} with dataHash ${dataHash} (Nonce: ${nonce})`);
     const tx = await contract.mint(toAddress, dataHash, { nonce });
     const receipt = await tx.wait(); // Wait for receipt
+    console.log(`[BC-SERVICE] Mint TX confirmed: ${tx.hash}`);
 
-    // Find the 'PassportMinted' event
-    const event = receipt.logs.find(log => {
+    // Robust event parsing in Ethers v6
+    let tokenId = null;
+
+    // Look through all logs and try to find PassportMinted
+    for (const log of (receipt.logs || [])) {
       try {
         const parsed = contract.interface.parseLog(log);
-        return parsed && parsed.name === 'PassportMinted';
-      } catch (e) { return false; }
-    });
+        if (parsed && parsed.name === 'PassportMinted') {
+          tokenId = parsed.args.tokenId;
+          console.log(`[BC-SERVICE] Found PassportMinted event. TokenID: ${tokenId.toString()}`);
+          break;
+        }
+      } catch (e) {
+        // Ignore logs that don't belong to this contract's interface
+        continue;
+      }
+    }
 
-    const parsedEvent = contract.interface.parseLog(event);
-    const tokenId = parsedEvent.args.tokenId; // BigInt
+    if (!tokenId) {
+      console.error("[BC-SERVICE] CRITICAL: PassportMinted event NOT found in logs!");
+      console.log("[BC-SERVICE] Available logs count:", receipt.logs?.length);
+      throw new Error("PassportMinted event not found in transaction logs. Mapping failed.");
+    }
 
     return { tx, tokenId: tokenId.toString() };
   });
