@@ -82,6 +82,7 @@ async function mintPassport(toAddress, dataHash) {
     const contract = contractFor("OEM"); // Manufacturer
     const nonce = await getNextNonce("OEM");
 
+    console.log(`[BC-SERVICE] USING CONTRACT: ${CONTRACT_ADDRESS}`);
     console.log(`[BC-SERVICE] Minting for ${toAddress} with dataHash ${dataHash} (Nonce: ${nonce})`);
     const tx = await contract.mint(toAddress, dataHash, { nonce });
     const receipt = await tx.wait(); // Wait for receipt

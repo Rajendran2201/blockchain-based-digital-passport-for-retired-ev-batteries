@@ -1,0 +1,15 @@
+{
+  "batteryId": "BAT-005",
+  "serialNumber": "SN-8000",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-29T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x6b123da12dc6f3cf3d03d541cf0d0b533b5495f7a5cd2dda468cdefba0ec0511"
+}

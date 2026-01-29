@@ -1,0 +1,13 @@
+{
+  "batteryId": "BAT-CORTEX-2",
+  "serialNumber": "SN-999",
+  "chemistryType": "LFP",
+  "capacityKWh": 50,
+  "manufacturingDate": "2026-01-29T00:00:00.000Z",
+  "manufacturerId": "MFG-DIAG",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0xb72a6af2f418e3a4aa093534e73b0402f36cd5ab353fd97d9b45be5b8d55eec3"
+}

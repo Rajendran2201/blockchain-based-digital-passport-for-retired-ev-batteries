@@ -9,6 +9,7 @@ const verifyRoutes = require("./routes/verify.routes");
 const passportRoutes = require("./routes/passportRoutes");
 const authRoutes = require("./routes/auth.routes");
 const marketplaceRoutes = require("./routes/marketplace.routes");
+const aiRoutes = require("./routes/ai.routes");
 
 const app = express();
 app.use(cors());
@@ -24,6 +25,7 @@ app.use("/verify", verifyRoutes);
 app.use("/api/passport", passportRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.listen(4000, () =>
   console.log("Backend running on http://localhost:4000")

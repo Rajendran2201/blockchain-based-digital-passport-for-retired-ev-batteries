@@ -24,7 +24,7 @@ interface WalletContextType {
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
-const CONTRACT_ADDRESS = "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318";
+const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 const ABI = [
     "function hasRole(bytes32 role, address account) view returns (bool)",
     "function DEFAULT_ADMIN_ROLE() view returns (bytes32)",

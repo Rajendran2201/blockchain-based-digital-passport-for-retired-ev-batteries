@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Filter, ShoppingCart, ShieldCheck, ArrowRight, QrCode, X, CheckCircle } from "lucide-react";
+import { Search, Filter, ShoppingCart, ShieldCheck, ArrowRight, QrCode, X, CheckCircle, Activity } from "lucide-react";
 import QRCode from "react-qr-code";
 
 export default function MarketplacePage() {
@@ -149,13 +149,20 @@ export default function MarketplacePage() {
                                     </div>
                                 </div>
 
-                                <div className="p-8 pt-0 mt-auto">
+                                <div className="p-8 pt-0 mt-auto space-y-3">
                                     <button
                                         onClick={() => { setSelectedBattery(b); setShowPurchaseModal(true); }}
                                         className="w-full bg-gray-900 text-white py-5 rounded-2xl font-bold hover:bg-black transition-all flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl active:scale-[0.98]"
                                     >
                                         Buy Now <ArrowRight className="w-5 h-5" />
                                     </button>
+
+                                    <Link href={`/analyze/${b.batteryId}`} className="block w-full">
+                                        <button className="w-full bg-white border-2 border-gray-100 text-gray-900 py-4 rounded-2xl font-bold hover:border-gray-900 hover:bg-gray-50 transition-all flex items-center justify-center gap-3 active:scale-[0.98]">
+                                            <Activity className="w-5 h-5 text-blue-500" />
+                                            Analyze AI Health
+                                        </button>
+                                    </Link>
                                 </div>
                             </div>
                         ))}

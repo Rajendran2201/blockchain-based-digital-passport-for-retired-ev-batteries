@@ -1,0 +1,16 @@
+{
+  "batteryId": "BAT-1000",
+  "serialNumber": "SN-1000",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-29T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x81c2684d16c98ac6b57513a61e8cc86ca28db9a535fa1f4b677db3bc017897ed",
+  "lifecycleState": "SecondLife"
+}

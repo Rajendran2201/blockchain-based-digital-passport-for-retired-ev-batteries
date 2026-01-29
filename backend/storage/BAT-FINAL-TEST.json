@@ -1,0 +1,13 @@
+{
+  "batteryId": "BAT-FINAL-TEST",
+  "serialNumber": "SN-TEST",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-29T00:00:00.000Z",
+  "manufacturerId": "MFG-TEST",
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x297ae4b85c3d0ee955bfa09dfa6cd628746e11db79b45780a3f0ca1ac3af100e"
+}
