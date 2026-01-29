@@ -1,6 +1,6 @@
 {
-  "batteryId": "BAT-1000",
-  "serialNumber": "SN-1000",
+  "batteryId": "BAT-002",
+  "serialNumber": "SN-3000",
   "chemistryType": "LFP",
   "capacityKWh": 60,
   "manufacturingDate": "2026-01-29T00:00:00.000Z",
@@ -11,6 +11,5 @@
     "amount": 100,
     "unit": "kgCO2e"
   },
-  "idHash": "0x81c2684d16c98ac6b57513a61e8cc86ca28db9a535fa1f4b677db3bc017897ed",
-  "lifecycleState": "SecondLife"
+  "idHash": "0x324da76930ffedc927385cfed6db9f357ec23acf48b02353368f5a2422affd32"
 }

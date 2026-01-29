@@ -1,6 +1,6 @@
 {
-  "batteryId": "BAT-004",
-  "serialNumber": "SN-8000",
+  "batteryId": "BAT-001",
+  "serialNumber": "SN-100",
   "chemistryType": "LFP",
   "capacityKWh": 60,
   "manufacturingDate": "2026-01-29T00:00:00.000Z",
@@ -11,12 +11,12 @@
     "amount": 100,
     "unit": "kgCO2e"
   },
-  "idHash": "0xf4d5a8979f14616a777e530071e58553b48aadd195056d99522691f6f0375e6d",
+  "idHash": "0x2a0d8a069ce103fd3eda43dd8e2b6a0ab8168d0d28bb4c53f34a7dc3b0b4bd6b",
   "lifecycleState": "SecondLife",
   "isSold": true,
   "buyerInfo": {
-    "buyerName": "PEDRI",
-    "buyerContact": "84982365463",
-    "purchaseDate": "2026-01-29T04:21:36.359Z"
+    "buyerName": "TOM",
+    "buyerContact": "784521578852",
+    "purchaseDate": "2026-01-29T17:13:58.565Z"
   }
 }

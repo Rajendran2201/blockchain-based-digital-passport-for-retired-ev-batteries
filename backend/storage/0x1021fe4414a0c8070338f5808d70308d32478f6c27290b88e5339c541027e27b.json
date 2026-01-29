@@ -1,6 +1,6 @@
 {
-  "batteryId": "BAT-018",
-  "serialNumber": "SN-018",
+  "batteryId": "BAT-001",
+  "serialNumber": "SN-100",
   "chemistryType": "LFP",
   "capacityKWh": 60,
   "manufacturingDate": "2026-01-29T00:00:00.000Z",
@@ -11,5 +11,5 @@
     "amount": 100,
     "unit": "kgCO2e"
   },
-  "idHash": "0x540e724b3392da1ae435251583f3bb096e7c586c57d8f08c4a00b8fac17816e3"
+  "idHash": "0x2a0d8a069ce103fd3eda43dd8e2b6a0ab8168d0d28bb4c53f34a7dc3b0b4bd6b"
 }
