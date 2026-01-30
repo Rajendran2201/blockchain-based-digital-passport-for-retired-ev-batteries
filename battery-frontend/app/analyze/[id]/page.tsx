@@ -12,7 +12,9 @@ export default function AnalyzePage() {
 
     const [loading, setLoading] = useState(false);
     const [fetchingLedger, setFetchingLedger] = useState(false);
+    const [fetchingCredit, setFetchingCredit] = useState(false);
     const [result, setResult] = useState<any>(null);
+    const [creditScore, setCreditScore] = useState<any>(null);
     const [error, setError] = useState("");
 
     const [form, setForm] = useState({
@@ -87,6 +89,23 @@ export default function AnalyzePage() {
                 console.warn("Ledger sync error: Connection refused.");
             } finally {
                 setFetchingLedger(false);
+            }
+
+            // Fetch credit score in parallel
+            setFetchingCredit(true);
+            try {
+                const encodedId = encodeURIComponent(batteryId);
+                const creditRes = await fetch(`http://localhost:4000/api/ai/credit-score/${encodedId}`);
+                if (creditRes.ok) {
+                    const creditData = await creditRes.json();
+                    setCreditScore(creditData);
+                } else {
+                    console.warn("Credit score: Insufficient lifecycle data.");
+                }
+            } catch (err) {
+                console.warn("Credit score error: Connection refused.");
+            } finally {
+                setFetchingCredit(false);
             }
         };
 
@@ -171,7 +190,7 @@ export default function AnalyzePage() {
                         {result && result.success && (
                             <div className="space-y-12 animate-in fade-in slide-in-from-bottom-12 duration-1000">
                                 {/* Metric Cards - Spacious & Elegant */}
-                                <div className="grid sm:grid-cols-2 gap-10">
+                                <div className="grid sm:grid-cols-3 gap-10">
                                     <div className="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.06)] transition-all flex flex-col justify-between min-h-[280px]">
                                         <div className="flex justify-between items-start">
                                             <div className="p-4 bg-emerald-50 rounded-2xl">
@@ -201,6 +220,28 @@ export default function AnalyzePage() {
                                                 <span className="text-7xl font-serif font-black text-slate-900 tracking-tighter">{result.rul}</span>
                                                 <span className="text-2xl font-bold text-slate-300">EST</span>
                                             </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.06)] transition-all flex flex-col justify-between min-h-[280px]">
+                                        <div className="flex justify-between items-start">
+                                            <div className="p-4 bg-amber-50 rounded-2xl">
+                                                <ShieldCheck className="w-8 h-8 text-amber-600" />
+                                            </div>
+                                            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 px-4 py-2 rounded-full">Battery Reliability</span>
+                                        </div>
+                                        <div>
+                                            <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-2">Credit Score</p>
+                                            {creditScore && creditScore.success ? (
+                                                <div className="flex items-baseline gap-4">
+                                                    <span className="text-7xl font-serif font-black text-slate-900 tracking-tighter">{creditScore.creditScore}</span>
+                                                    <span className="text-2xl font-bold text-slate-300">/100</span>
+                                                </div>
+                                            ) : fetchingCredit ? (
+                                                <p className="text-slate-400 text-sm italic">Loading...</p>
+                                            ) : (
+                                                <p className="text-slate-400 text-sm italic">N/A</p>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -248,6 +289,33 @@ export default function AnalyzePage() {
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Credit Score Section */}
+                                {creditScore && creditScore.success && (
+                                    <div className="bg-amber-50 border-2 border-amber-200 rounded-[3rem] p-12 flex items-center justify-between">
+                                        <div className="flex items-center gap-8">
+                                            <div className="p-6 bg-amber-500 rounded-2xl shadow-2xl shadow-amber-300">
+                                                <ShieldCheck className="w-12 h-12 text-white" />
+                                            </div>
+                                            <div className="flex-1 space-y-4">
+                                                <div>
+                                                    <p className="text-xs font-black text-amber-600 uppercase tracking-widest mb-2">Battery Credit Rating</p>
+                                                    <h3 className="text-4xl font-serif font-black text-amber-950 tracking-tight">{creditScore.grade}</h3>
+                                                    <p className="text-amber-700 font-medium mt-2">{creditScore.riskLevel}</p>
+                                                </div>
+                                                <p className="text-amber-900/80 font-medium text-sm leading-relaxed border-l-2 border-amber-200 pl-4 py-1 italic">
+                                                    {creditScore.summary}
+                                                </p>
+                                            </div>
+                                            <div className="text-right flex flex-col justify-end">
+                                                <p className="text-amber-950/60 text-[10px] font-black uppercase tracking-widest mb-1">Audit Basis</p>
+                                                <p className="text-amber-950/60 text-xs font-bold max-w-[200px]">
+                                                    Thermal stress, discharge stability, and capacity retention audit.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Footer Disclaimer */}
                                 <div className="text-center px-20">

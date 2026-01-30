@@ -1,0 +1,18 @@
+{
+  "batteryId": "BAT-FIX-01",
+  "serialNumber": "SN-FIX-01",
+  "chemistryType": "LFP",
+  "capacityKWh": 95,
+  "manufacturingDate": "2026-01-30T19:21:53.913Z",
+  "manufacturerId": "FIX-CORP",
+  "carbonFootprint": {
+    "amount": 400,
+    "unit": "kgCO2e"
+  },
+  "telemetry": {
+    "tAvg": 25,
+    "iAvg": 0,
+    "vMin": 48
+  },
+  "idHash": "0x139bdd1e1f8967c1779f64ed97ded4c944d942db5940b1932b9ac01ec841dab9"
+}

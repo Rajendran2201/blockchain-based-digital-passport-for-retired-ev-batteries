@@ -55,6 +55,156 @@ router.get("/latest-telemetry/:batteryId", async (req, res) => {
     res.json(data);
 });
 
+// Internal helper to aggregate 8 credit score features from full lifecycle
+async function aggregateCreditFeatures(batteryId) {
+    try {
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return null;
+
+        const count = await BlockchainService.getEventCount(tId);
+        const allTelemetry = [];
+        let manufactureCapacity = null;
+        let latestCapacity = null;
+
+        // Collect all telemetry from history
+        for (let i = 0; i < count; i++) {
+            const evt = await BlockchainService.readLifecycleEvent(tId, i);
+            const data = await StorageService.loadReport(evt.dataHash);
+            if (data && data.telemetry) {
+                allTelemetry.push(data.telemetry);
+                if (data.capacityKWh && !latestCapacity) {
+                    latestCapacity = data.capacityKWh;
+                }
+            }
+        }
+
+        // Get manufacture data
+        const mainReport = await StorageService.loadReport(batteryId);
+        if (mainReport) {
+            if (mainReport.telemetry) {
+                allTelemetry.push(mainReport.telemetry);
+            }
+            if (mainReport.capacityKWh) {
+                manufactureCapacity = mainReport.capacityKWh;
+            }
+        }
+
+        if (allTelemetry.length === 0) {
+            // Return baseline defaults for newly manufactured batteries
+            return {
+                avg_operating_temp: 25,
+                max_temp: 25,
+                overtemp_count: 0,
+                overtemp_duration_log: 0,
+                temp_variance: 0,
+                fast_charge_ratio: 0,
+                deep_discharge_ratio: 0,
+                capacity_fade_rate: 0
+            };
+        }
+
+        // Compute 8 features
+        const temps = [];
+        let overtempCount = 0;
+        let overtempDuration = 0;
+        let fastChargeCount = 0;
+        let deepDischargeCount = 0;
+
+        allTelemetry.forEach(t => {
+            if (t.tAvg) temps.push(t.tAvg);
+            if (t.tMax) temps.push(t.tMax);
+            if (t.tMin) temps.push(t.tMin);
+
+            if (t.tMax && t.tMax > 40) {
+                overtempCount++;
+                overtempDuration += 1; // Simplified: assume 1 unit per snapshot
+            }
+
+            if (t.iAvg && Math.abs(t.iAvg) > 1.5) {
+                fastChargeCount++;
+            }
+
+            if (t.vMin && t.vMin < 2.7) {
+                deepDischargeCount++;
+            }
+        });
+
+        const avgTemp = temps.length > 0 ? temps.reduce((a, b) => a + b, 0) / temps.length : 25;
+        const maxTemp = temps.length > 0 ? Math.max(...temps) : 25;
+        const tempVariance = temps.length > 1 ? temps.reduce((sum, t) => sum + Math.pow(t - avgTemp, 2), 0) / temps.length : 0;
+        const overtempCountNorm = overtempCount / Math.max(allTelemetry.length, 1);
+        const overtempDurationLog = Math.log1p(overtempDuration);
+        const fastChargeRatio = fastChargeCount / Math.max(allTelemetry.length, 1);
+        const deepDischargeRatio = deepDischargeCount / Math.max(allTelemetry.length, 1);
+
+        let capacityFadeRate = 0;
+        if (manufactureCapacity && latestCapacity) {
+            capacityFadeRate = (manufactureCapacity - latestCapacity) / Math.max(allTelemetry.length, 1);
+        }
+
+        return {
+            avg_operating_temp: avgTemp,
+            max_temp: maxTemp,
+            overtemp_count: overtempCountNorm,
+            overtemp_duration_log: overtempDurationLog,
+            temp_variance: tempVariance,
+            fast_charge_ratio: fastChargeRatio,
+            deep_discharge_ratio: deepDischargeRatio,
+            capacity_fade_rate: capacityFadeRate
+        };
+    } catch (e) {
+        console.error("Credit feature aggregation error:", e);
+        return null;
+    }
+}
+
+router.get("/credit-score/:batteryId", async (req, res) => {
+    const features = await aggregateCreditFeatures(req.params.batteryId);
+    if (!features) {
+        return res.status(404).json({ error: "Insufficient battery data to compute reliability score." });
+    }
+
+    const scriptPath = path.join(__dirname, "../../../credit_score/inference_credit.py");
+    const pythonProcess = spawn("python", [
+        scriptPath,
+        features.avg_operating_temp,
+        features.max_temp,
+        features.overtemp_count,
+        features.overtemp_duration_log,
+        features.temp_variance,
+        features.fast_charge_ratio,
+        features.deep_discharge_ratio,
+        features.capacity_fade_rate
+    ]);
+
+    let dataString = "";
+    pythonProcess.stdout.on("data", (data) => {
+        dataString += data.toString();
+    });
+
+    pythonProcess.stderr.on("data", (data) => {
+        console.error(`Credit AI Python Error: ${data}`);
+    });
+
+    pythonProcess.on("close", (code) => {
+        if (code !== 0) {
+            return res.status(500).json({ error: "Credit Score Processing Failed" });
+        }
+        try {
+            const jsonStart = dataString.indexOf('{');
+            const jsonEnd = dataString.lastIndexOf('}');
+            if (jsonStart === -1 || jsonEnd === -1) {
+                throw new Error("No JSON found in output");
+            }
+            const jsonString = dataString.slice(jsonStart, jsonEnd + 1);
+            const result = JSON.parse(jsonString);
+            res.json(result);
+        } catch (e) {
+            res.status(500).json({ error: "Failed to parse Credit Score response", details: dataString });
+        }
+    });
+});
+
 router.post("/analyze", async (req, res) => {
     let { batteryId, vAvg, vMin, vMax, iAvg, tAvg, tMin, tMax } = req.body;
 

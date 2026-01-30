@@ -4,6 +4,7 @@ const ValidationService = require('../services/ValidationService');
 const BlockchainService = require('../services/blockchain.service'); // lowercase
 const StorageService = require('../services/storage.service');
 const HashService = require('../services/hash.service');
+const LogService = require('../services/log.service');
 
 // 1. Manufacturing (Mint)
 router.post('/manufacture', async (req, res) => {
@@ -23,10 +24,23 @@ router.post('/manufacture', async (req, res) => {
         data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(batteryId, data);
         const toAddress = data.ownerAddress || "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-        const { tx, tokenId } = await BlockchainService.mintPassport(toAddress, hash);
+        const { tx, tokenId, receipt } = await BlockchainService.mintPassport(toAddress, hash);
 
         // Save mapping
         await StorageService.saveTokenId(batteryId, tokenId);
+
+        // Log transaction
+        await LogService.addLog({
+            type: 'MINT',
+            batteryId,
+            txHash: tx.hash,
+            contractCall: 'BatteryPassport#mint',
+            from: receipt.from,
+            to: receipt.to,
+            gasUsed: receipt.gasUsed.toString(),
+            blockNumber: receipt.blockNumber.toString(),
+            details: `Minted Passport for ${batteryId} (Token ID: ${tokenId})`
+        });
 
         res.json({ message: 'Passport Minted', batteryId, tokenId, idHash, txHash: tx.hash });
     } catch (error) {
@@ -68,8 +82,21 @@ router.post('/usage/:batteryId', async (req, res) => {
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log(`[Usage] Saved report: ${hash}`);
 
-        const result = await BlockchainService.addEvent(tId, 'USAGE', hash, "OEM");
-        res.json({ message: 'Usage Recorded', result });
+        const { tx, receipt } = await BlockchainService.addEvent(tId, 'USAGE', hash, "OEM");
+
+        await LogService.addLog({
+            type: 'USAGE',
+            batteryId,
+            txHash: tx.hash,
+            contractCall: 'BatteryPassport#addEvent',
+            from: receipt.from,
+            to: receipt.to,
+            gasUsed: receipt.gasUsed.toString(),
+            blockNumber: receipt.blockNumber.toString(),
+            details: `Updated Usage Snapshot for ${batteryId} (Mileage: ${data.mileage}km, SoH: ${data.sohPercentage}%)`
+        });
+
+        res.json({ message: 'Usage Recorded', result: tx });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
@@ -112,7 +139,20 @@ router.post('/repair/:batteryId', async (req, res) => {
         console.log('[REPAIR] Saved report with hash:', hash);
 
         console.log('[REPAIR] Calling blockchain addEvent with tokenId:', tId);
-        const result = await BlockchainService.addEvent(tId, 'MAINTENANCE', hash, "SERVICE");
+        const { tx, receipt } = await BlockchainService.addEvent(tId, 'MAINTENANCE', hash, "SERVICE");
+
+        await LogService.addLog({
+            type: 'REPAIR',
+            batteryId,
+            txHash: tx.hash,
+            contractCall: 'BatteryPassport#addEvent',
+            from: receipt.from,
+            to: receipt.to,
+            gasUsed: receipt.gasUsed.toString(),
+            blockNumber: receipt.blockNumber.toString(),
+            details: `Battery repaired: ${data.repairType} for ${batteryId}`
+        });
+
         console.log('[REPAIR] Blockchain result:', result);
         res.json({ message: 'Maintenance Recorded', result });
     } catch (error) {
@@ -161,10 +201,23 @@ router.post('/transfer/:batteryId', async (req, res) => {
 
         // 2. Perform actual ownership transfer of the NFT
         console.log('[TRANSFER] Performing NFT transfer to:', data.toOwner);
-        const result = await BlockchainService.transferPassport(tId, data.toOwner);
+        const { tx, receipt } = await BlockchainService.transferPassport(tId, data.toOwner);
 
-        console.log('[TRANSFER] Success:', result.hash);
-        res.json({ message: 'Ownership Transferred Successfully', result, txHash: result.hash });
+        // Log transaction
+        await LogService.addLog({
+            type: 'TRANSFER',
+            batteryId,
+            txHash: tx.hash,
+            contractCall: 'BatteryPassport#safeTransferFrom',
+            from: receipt.from,
+            to: receipt.to,
+            gasUsed: receipt.gasUsed.toString(),
+            blockNumber: receipt.blockNumber.toString(),
+            details: `Asset ownership transferred to ${data.toOwner}`
+        });
+
+        console.log('[TRANSFER] Success:', tx.hash);
+        res.json({ message: 'Ownership Transferred Successfully', result: tx, txHash: tx.hash });
     } catch (error) {
         console.error('[TRANSFER] Error:', error);
         res.status(500).json({ error: error.message, stack: error.stack });
@@ -206,14 +259,27 @@ router.post('/recycle/:batteryId', async (req, res) => {
         console.log('[RECYCLE] Saved report with hash:', hash);
 
         console.log('[RECYCLE] Calling blockchain decommission with role RECYCLER and state:', data.finalState);
-        const result = await BlockchainService.decommission(tId, hash, data.finalState);
+        const { tx, receipt } = await BlockchainService.decommission(tId, hash, data.finalState);
 
         // Update main record state
         battery.lifecycleState = data.finalState || "Recycled";
         await StorageService.saveReport(batteryId, battery);
 
-        console.log('[RECYCLE] Success:', result.hash);
-        res.json({ message: `Battery Decommissioned as ${data.finalState || 'Recycled'}`, result });
+        // Log transaction
+        await LogService.addLog({
+            type: 'RECYCLE',
+            batteryId,
+            txHash: tx.hash,
+            contractCall: 'BatteryPassport#decommission',
+            from: receipt.from,
+            to: receipt.to,
+            gasUsed: receipt.gasUsed.toString(),
+            blockNumber: receipt.blockNumber.toString(),
+            details: `Battery Decommissioned as ${data.finalState || 'Recycled'}`
+        });
+
+        console.log('[RECYCLE] Success:', tx.hash);
+        res.json({ message: `Battery Decommissioned as ${data.finalState || 'Recycled'}`, result: tx });
     } catch (error) {
         console.error('[RECYCLE] Error:', error);
         res.status(500).json({ error: error.message, stack: error.stack });

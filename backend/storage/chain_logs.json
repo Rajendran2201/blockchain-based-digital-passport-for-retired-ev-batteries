@@ -1,0 +1,79 @@
+[
+  {
+    "type": "RECYCLE",
+    "batteryId": "BAT-025",
+    "txHash": "0x990add246a86641cb55ef1fa45796e0a43db4702f96dbee694a425c9b24d97a1",
+    "contractCall": "BatteryPassport#decommission",
+    "from": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "gasUsed": "204766",
+    "blockNumber": "43",
+    "details": "Battery Decommissioned as Disposed",
+    "timestamp": "2026-01-30T19:32:58.415Z"
+  },
+  {
+    "type": "USAGE",
+    "batteryId": "BAT-LOG-01",
+    "txHash": "0x75181d016d096f534856db0eac44edfd3ca820bef68893f12d10c8869dbbb92f",
+    "contractCall": "BatteryPassport#addEvent",
+    "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "gasUsed": "196182",
+    "blockNumber": "42",
+    "details": "Updated Usage Snapshot for BAT-LOG-01 (Mileage: 50km, SoH: 99%)",
+    "timestamp": "2026-01-30T19:31:01.256Z"
+  },
+  {
+    "type": "MINT",
+    "batteryId": "BAT-LOG-01",
+    "txHash": "0x39b0ecd5a683bd4f4f31c51d199f1223a70d600cc5c936d7fad1895e5f89405e",
+    "contractCall": "BatteryPassport#mint",
+    "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "gasUsed": "248964",
+    "blockNumber": "41",
+    "details": "Minted Passport for BAT-LOG-01 (Token ID: 14)",
+    "timestamp": "2026-01-30T19:30:52.714Z"
+  },
+  {
+    "type": "MINT",
+    "batteryId": "BAT-025",
+    "txHash": "0xad9011eeecffd3dfc84c24e1e202741a4a3c838ee63697f7612e417ae6092f5b",
+    "details": "Minted Passport for BAT-025 (Token ID: 14)",
+    "timestamp": "2026-01-30T19:23:53.444Z"
+  },
+  {
+    "type": "USAGE",
+    "batteryId": "BAT-FIX-01",
+    "txHash": "0x27e475394ca6da8fc71d6a6a7a501f09ce0cb46ecc1fb7f2cdcafe2c8559586c",
+    "details": "Updated Usage Snapshot for BAT-FIX-01 (Mileage: 200km, SoH: 98%)",
+    "timestamp": "2026-01-30T19:22:04.879Z"
+  },
+  {
+    "type": "MINT",
+    "batteryId": "BAT-FIX-01",
+    "txHash": "0x42c16cb4866c381040519a9c0b38e95ef51c52efe48a0e4d17de7f9df29cc78b",
+    "details": "Minted Passport for BAT-FIX-01 (Token ID: 13)",
+    "timestamp": "2026-01-30T19:21:54.152Z"
+  },
+  {
+    "type": "USAGE",
+    "batteryId": "BAT-DEBUG-01",
+    "details": "Updated Usage Snapshot for BAT-DEBUG-01 (Mileage: 100km, SoH: 99%)",
+    "timestamp": "2026-01-30T19:20:30.576Z"
+  },
+  {
+    "type": "MINT",
+    "batteryId": "BAT-DEBUG-01",
+    "txHash": "0xfddac365d4b23b7e3b43cb5e6f52148ac9fbe7384d4f6befa0f6727504a1abb5",
+    "details": "Minted Passport for BAT-DEBUG-01 (Token ID: 14)",
+    "timestamp": "2026-01-30T19:20:00.864Z"
+  },
+  {
+    "type": "MINT",
+    "batteryId": "BAT-024",
+    "txHash": "0x94819619597d94002d73cb286dcb7a274cec16f873de8bc053d6d73acaf66d56",
+    "details": "Minted Passport for BAT-024 (Token ID: 13)",
+    "timestamp": "2026-01-30T18:56:03.151Z"
+  }
+]

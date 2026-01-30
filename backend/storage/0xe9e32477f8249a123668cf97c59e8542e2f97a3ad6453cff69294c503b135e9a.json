@@ -1,0 +1,18 @@
+{
+  "batteryId": "BAT-LOG-01",
+  "serialNumber": "SN-LOG-01",
+  "chemistryType": "LFP",
+  "capacityKWh": 75,
+  "manufacturingDate": "2026-01-30T19:30:52.490Z",
+  "manufacturerId": "LOG-CORP",
+  "carbonFootprint": {
+    "amount": 300,
+    "unit": "kgCO2e"
+  },
+  "telemetry": {
+    "tAvg": 25,
+    "iAvg": 0,
+    "vMin": 48
+  },
+  "idHash": "0x709e01d0a98bcbb6d933765629b13df7cf3b7919717f8f98b5605370898f3302"
+}

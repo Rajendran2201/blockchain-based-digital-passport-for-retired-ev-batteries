@@ -112,7 +112,7 @@ async function mintPassport(toAddress, dataHash) {
       throw new Error("PassportMinted event not found in transaction logs. Mapping failed.");
     }
 
-    return { tx, tokenId: tokenId.toString() };
+    return { tx, tokenId: tokenId.toString(), receipt };
   });
 }
 
@@ -121,8 +121,8 @@ async function addEvent(tokenId, eventTypeString, dataHash, role = "OEM") {
     const contract = contractFor(role);
     const nonce = await getNextNonce(role);
     const tx = await contract.addEvent(tokenId, eventTypeString, dataHash, { nonce });
-    await tx.wait();
-    return tx;
+    const receipt = await tx.wait();
+    return { tx, receipt };
   });
 }
 
@@ -140,8 +140,8 @@ async function decommission(tokenId, dataHash, status = "Recycled") {
     console.log(`[Service] Decommissioning token ${tokenId} with status ${status} (${statusInt})`);
     const nonce = await getNextNonce("RECYCLER");
     const tx = await contract.decommission(tokenId, statusInt, dataHash, { nonce });
-    await tx.wait();
-    return tx;
+    const receipt = await tx.wait();
+    return { tx, receipt };
   });
 }
 
@@ -160,8 +160,8 @@ async function transferPassport(tokenId, toAddress) {
       { nonce }
     );
 
-    await tx.wait();
-    return tx;
+    const receipt = await tx.wait();
+    return { tx, receipt };
   });
 }
 
@@ -178,9 +178,9 @@ async function burnPassport(tokenId) {
   try {
     const tx = await contract.burn(tokenId);
     console.log(`[Service] Burn transaction sent: ${tx.hash}`);
-    await tx.wait();
+    const receipt = await tx.wait();
     console.log(`[Service] Burn transaction confirmed.`);
-    return tx;
+    return { tx, receipt };
   } catch (error) {
     console.error(`[Service] Burn failed:`, error);
     if (error.data) {

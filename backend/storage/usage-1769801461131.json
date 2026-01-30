@@ -1,0 +1,12 @@
+{
+  "mileage": 50,
+  "averageTempCelsius": 24,
+  "sohPercentage": 99,
+  "snapshotDate": "2026-01-30T19:31:01.066Z",
+  "telemetry": {
+    "tAvg": 24,
+    "iAvg": 0.1,
+    "vMin": 48.1
+  },
+  "batteryId": "BAT-LOG-01"
+}

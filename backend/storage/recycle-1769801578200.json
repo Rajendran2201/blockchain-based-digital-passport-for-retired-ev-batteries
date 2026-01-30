@@ -1,0 +1,14 @@
+{
+  "decommissionDate": "2026-01-30T00:00:00.000Z",
+  "recyclingFacilityId": "RECYCLE-BASE-01",
+  "finalSOH": 80,
+  "finalState": "Disposed",
+  "recoveryPercentage": 95,
+  "recoveredMaterials": [
+    "Lithium",
+    "Cobalt",
+    "Nickel"
+  ],
+  "certificateOfDestruction": "CERT-1769801578162",
+  "batteryId": "BAT-025"
+}
