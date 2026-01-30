@@ -167,35 +167,6 @@ export default function VerifyPage() {
         doc.save(filename);
     };
 
-    const handleDelete = async () => {
-        if (!batteryId) return;
-        if (!confirm(`Are you absolutely sure you want to PERMANENTLY delete Battery ${batteryId} from the blockchain? This action cannot be undone.`)) {
-            return;
-        }
-
-        setLoading(true);
-        setError("");
-        try {
-            const res = await fetch(`http://localhost:4000/api/passport/${batteryId}`, {
-                method: "DELETE"
-            });
-
-            if (!res.ok) {
-                const errorData = await res.json();
-                throw new Error(errorData.error || "Deletion failed");
-            }
-
-            alert("Battery Passport successfully deleted from the blockchain and local storage.");
-            setBatteryId("");
-            setVerifyResult(null);
-            setBatteryHistory([]);
-            router.push("/verify");
-        } catch (err: any) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const getEventType = (evt: any) => {
         if (evt.index === 0) return "MANUFACTURING";
@@ -323,59 +294,50 @@ export default function VerifyPage() {
                             </div>
 
                             {/* Action Buttons based on Role */}
-                            {verifyResult.integrity && !verifyResult.isDecommissioned && !verifyResult.report?.isSold && (
-                                <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-                                    <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">Available Actions</h3>
-                                    <div className="flex flex-wrap gap-4">
-                                        {selectedRole === 'SERVICE' && (
-                                            <button
-                                                onClick={() => router.push(`/usage?id=${batteryId}`)}
-                                                className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
-                                            >
-                                                <Clock className="w-5 h-5" />
-                                                Log Usage Snapshot
-                                            </button>
-                                        )}
-                                        {selectedRole === 'SERVICE' && (
-                                            <button
-                                                onClick={() => router.push(`/repair?id=${batteryId}`)}
-                                                className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
-                                            >
-                                                <Calendar className="w-5 h-5" />
-                                                Record Maintenance
-                                            </button>
-                                        )}
-                                        {selectedRole === 'OWNER' && (
-                                            <button
-                                                onClick={() => router.push(`/transfer?id=${batteryId}`)}
-                                                className="flex items-center gap-2 bg-gray-900 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-black transition-all active:scale-95"
-                                            >
-                                                <ArrowRight className="w-5 h-5" />
-                                                Sell Battery
-                                            </button>
-                                        )}
-                                        {selectedRole === 'RECYCLER' && (
-                                            <button
-                                                onClick={() => router.push(`/recycle?id=${batteryId}`)}
-                                                className="flex items-center gap-2 bg-amber-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-amber-700 transition-all active:scale-95"
-                                            >
-                                                <CheckCircle2 className="w-5 h-5" />
-                                                Process Decommission
-                                            </button>
-                                        )}
-                                        {selectedRole === 'ADMIN' && (
-                                            <button
-                                                onClick={handleDelete}
-                                                disabled={loading}
-                                                className="flex items-center gap-2 bg-red-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-red-700 transition-all active:scale-95"
-                                            >
-                                                <XCircle className="w-5 h-5" />
-                                                Delete Asset
-                                            </button>
-                                        )}
+                            {verifyResult.integrity && !verifyResult.isDecommissioned && !verifyResult.report?.isSold &&
+                                ['SERVICE', 'OWNER', 'RECYCLER'].includes(selectedRole || '') && (
+                                    <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
+                                        <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">Available Actions</h3>
+                                        <div className="flex flex-wrap gap-4">
+                                            {selectedRole === 'SERVICE' && (
+                                                <button
+                                                    onClick={() => router.push(`/usage?id=${batteryId}`)}
+                                                    className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
+                                                >
+                                                    <Clock className="w-5 h-5" />
+                                                    Log Usage Snapshot
+                                                </button>
+                                            )}
+                                            {selectedRole === 'SERVICE' && (
+                                                <button
+                                                    onClick={() => router.push(`/repair?id=${batteryId}`)}
+                                                    className="flex items-center gap-2 bg-gray-50 text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-200"
+                                                >
+                                                    <Calendar className="w-5 h-5" />
+                                                    Record Maintenance
+                                                </button>
+                                            )}
+                                            {selectedRole === 'OWNER' && (
+                                                <button
+                                                    onClick={() => router.push(`/transfer?id=${batteryId}`)}
+                                                    className="flex items-center gap-2 bg-gray-900 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-black transition-all active:scale-95"
+                                                >
+                                                    <ArrowRight className="w-5 h-5" />
+                                                    Sell Battery
+                                                </button>
+                                            )}
+                                            {selectedRole === 'RECYCLER' && (
+                                                <button
+                                                    onClick={() => router.push(`/recycle?id=${batteryId}`)}
+                                                    className="flex items-center gap-2 bg-amber-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-amber-700 transition-all active:scale-95"
+                                                >
+                                                    <CheckCircle2 className="w-5 h-5" />
+                                                    Process Decommission
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
 
                             {from === 'marketplace' && (
                                 <div className="flex justify-center pt-4">
@@ -451,8 +413,8 @@ export default function VerifyPage() {
 
                                             {evt.data?.attachment && (
                                                 <div className={`mt-4 p-4 rounded-xl flex items-center justify-between group/file transition-all border ${verifyResult.tamperedEvents?.includes(evt.index)
-                                                        ? "bg-red-100/50 border-red-200"
-                                                        : "bg-blue-50 border-blue-100 hover:bg-white hover:border-blue-300 shadow-sm"
+                                                    ? "bg-red-100/50 border-red-200"
+                                                    : "bg-blue-50 border-blue-100 hover:bg-white hover:border-blue-300 shadow-sm"
                                                     }`}>
                                                     <div className="flex items-center gap-3">
                                                         <div className={`p-2 rounded-lg ${verifyResult.tamperedEvents?.includes(evt.index) ? "bg-red-200" : "bg-blue-100"}`}>
@@ -472,8 +434,8 @@ export default function VerifyPage() {
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className={`p-2 rounded-lg transition-all ${verifyResult.tamperedEvents?.includes(evt.index)
-                                                                ? "bg-red-600 text-white hover:bg-red-700"
-                                                                : "bg-blue-600 text-white hover:bg-blue-700 shadow-md group-hover/file:scale-110"
+                                                            ? "bg-red-600 text-white hover:bg-red-700"
+                                                            : "bg-blue-600 text-white hover:bg-blue-700 shadow-md group-hover/file:scale-110"
                                                             }`}
                                                     >
                                                         <Download className="w-4 h-4" />

@@ -1,0 +1,9 @@
+{
+  "serviceDate": "2026-01-30T05:01:00.000Z",
+  "serviceProviderId": "SERVICE-001",
+  "repairType": "ComponentReplacement",
+  "postRepairSOH": 98,
+  "technicianSignature": "TOM",
+  "replacedComponents": [],
+  "batteryId": "BAT-005"
+}
