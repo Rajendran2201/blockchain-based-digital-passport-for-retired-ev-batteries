@@ -106,7 +106,7 @@ async function mintPassport(toAddress, dataHash) {
       }
     }
 
-    if (!tokenId) {
+    if (tokenId === null) {
       console.error("[BC-SERVICE] CRITICAL: PassportMinted event NOT found in logs!");
       console.log("[BC-SERVICE] Available logs count:", receipt.logs?.length);
       throw new Error("PassportMinted event not found in transaction logs. Mapping failed.");

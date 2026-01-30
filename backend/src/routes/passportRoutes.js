@@ -19,12 +19,9 @@ router.post('/manufacture', async (req, res) => {
         const idHash = HashService.hashBatteryId(batteryId);
         data.idHash = idHash; // Store hash in metadata
 
-        // New storage returns { filePath, hash }
+        data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(batteryId, data);
-
-        // Target owner address (default to OEM #0 if not provided)
         const toAddress = data.ownerAddress || "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-        console.log(`[MANUFACTURE] Minting for battery ${batteryId} with Hash: ${idHash} to owner: ${toAddress}`);
         const { tx, tokenId } = await BlockchainService.mintPassport(toAddress, hash);
 
         // Save mapping
@@ -66,6 +63,7 @@ router.post('/usage/:batteryId', async (req, res) => {
         }
 
         const eventId = `usage-${Date.now()}`;
+        data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log(`[Usage] Saved report: ${hash}`);
 
@@ -107,6 +105,7 @@ router.post('/repair/:batteryId', async (req, res) => {
         }
 
         const eventId = `maintenance-${Date.now()}`;
+        data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[REPAIR] Saved report with hash:', hash);
 
@@ -150,6 +149,7 @@ router.post('/transfer/:batteryId', async (req, res) => {
         }
 
         const eventId = `transfer-${Date.now()}`;
+        data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[TRANSFER] Saved report with hash:', hash);
 
@@ -199,6 +199,7 @@ router.post('/recycle/:batteryId', async (req, res) => {
         }
 
         const eventId = `recycle-${Date.now()}`;
+        data.batteryId = batteryId;
         const { hash } = await StorageService.saveReport(eventId, data);
         console.log('[RECYCLE] Saved report with hash:', hash);
 

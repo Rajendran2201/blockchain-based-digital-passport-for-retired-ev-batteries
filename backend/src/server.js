@@ -10,6 +10,7 @@ const passportRoutes = require("./routes/passportRoutes");
 const authRoutes = require("./routes/auth.routes");
 const marketplaceRoutes = require("./routes/marketplace.routes");
 const aiRoutes = require("./routes/ai.routes");
+const SyncService = require("./services/SyncService");
 
 const app = express();
 app.use(cors());
@@ -27,6 +28,11 @@ app.use("/api/auth", authRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
 app.use("/api/ai", aiRoutes);
 
-app.listen(4000, () =>
-  console.log("Backend running on http://localhost:4000")
-);
+app.listen(4000, async () => {
+  console.log("Backend running on http://localhost:4000");
+  try {
+    await SyncService.detectAndSync();
+  } catch (e) {
+    console.error("[Sync] Failed to initialize:", e.message);
+  }
+});

@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck, ShoppingCart, Tag } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck, ShoppingCart, Tag, Download } from "lucide-react";
 import AccessGuard from "../components/AccessGuard";
 import { useAuth } from "../context/AuthContext";
 import Link from "next/link";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function VerifyPage() {
     const router = useRouter();
@@ -47,6 +49,67 @@ export default function VerifyPage() {
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleDownloadPDF = () => {
+        if (!verifyResult || !batteryHistory.length) return;
+
+        const doc = new jsPDF();
+
+        // Header
+        doc.setFontSize(22);
+        doc.text("Battery Passport Ledger", 14, 20);
+
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 28);
+
+        // Asset Info
+        doc.setFontSize(14);
+        doc.setTextColor(0);
+        doc.text("Asset Summary", 14, 40);
+
+        const summaryData = [
+            ["Battery ID", batteryId],
+            ["Authenticity", verifyResult.integrity ? "VERIFIED" : "FAILED"],
+            ["On-Chain Hash", verifyResult.onChainHash],
+            ["Current Status", verifyResult.status === 3 ? "DECOMMISSIONED" : (verifyResult.report?.isSold ? "SOLD" : "ACTIVE")]
+        ];
+
+        autoTable(doc, {
+            startY: 45,
+            head: [["Field", "Value"]],
+            body: summaryData,
+            theme: 'striped',
+            headStyles: { fillColor: [40, 40, 40] }
+        });
+
+        // Lifecycle Events
+        doc.setFontSize(14);
+        doc.text("Lifecycle History (Audit Trail)", 14, (doc as any).lastAutoTable.finalY + 15);
+
+        const tableBody = batteryHistory.map((evt) => {
+            const date = new Date(evt.timestamp * 1000).toLocaleString();
+            const type = getEventType(evt);
+            const dataDetails = Object.entries(evt.data || {})
+                .map(([k, v]) => `${k}: ${v}`)
+                .join(", ");
+
+            return [date, type, dataDetails];
+        });
+
+        autoTable(doc, {
+            startY: (doc as any).lastAutoTable.finalY + 20,
+            head: [["Timestamp", "Event Type", "Details"]],
+            body: tableBody,
+            theme: 'grid',
+            headStyles: { fillColor: [60, 60, 60] },
+            columnStyles: {
+                2: { cellWidth: 100 }
+            }
+        });
+
+        doc.save(`${batteryId}_Passport_Ledger.pdf`);
     };
 
     const handleDelete = async () => {
@@ -171,24 +234,35 @@ export default function VerifyPage() {
                                     </div>
                                 </div>
 
-                                {verifyResult.status === 3 && (
-                                    <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
-                                        <XCircle className="w-6 h-6 text-red-400" />
-                                        <div className="flex flex-col">
-                                            <span className="text-xs font-black uppercase tracking-widest">Final State reached</span>
-                                            <span className="text-lg font-bold">DECOMMISSIONED</span>
+                                <div className="flex flex-col items-end gap-3">
+                                    {verifyResult.integrity && (
+                                        <button
+                                            onClick={handleDownloadPDF}
+                                            className="flex items-center gap-2 bg-white text-green-700 px-6 py-3 rounded-xl font-bold border border-green-200 hover:bg-green-50 transition-all active:scale-95 shadow-sm group"
+                                        >
+                                            <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
+                                            Download Ledger PDF
+                                        </button>
+                                    )}
+                                    {verifyResult.status === 3 && (
+                                        <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
+                                            <XCircle className="w-6 h-6 text-red-400" />
+                                            <div className="flex flex-col">
+                                                <span className="text-xs font-black uppercase tracking-widest">Final State reached</span>
+                                                <span className="text-lg font-bold">DECOMMISSIONED</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
-                                {verifyResult.report?.isSold && (
-                                    <div className="bg-amber-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
-                                        <CheckCircle2 className="w-6 h-6 text-amber-400" />
-                                        <div className="flex flex-col">
-                                            <span className="text-xs font-black uppercase tracking-widest">Ownership Locked</span>
-                                            <span className="text-lg font-bold">SOLD</span>
+                                    )}
+                                    {verifyResult.report?.isSold && (
+                                        <div className="bg-amber-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
+                                            <CheckCircle2 className="w-6 h-6 text-amber-400" />
+                                            <div className="flex flex-col">
+                                                <span className="text-xs font-black uppercase tracking-widest">Ownership Locked</span>
+                                                <span className="text-lg font-bold">SOLD</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
 
                             {/* Action Buttons based on Role */}

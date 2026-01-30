@@ -90,13 +90,15 @@ async function listBatteries() {
     if (!f.endsWith(".json")) continue;
     const name = f.replace(".json", "");
 
-    // Skip hashes (0x...) and event logs (usage-..., maintenance-...)
+    // Skip hashes (0x...) and event logs
     if (name.startsWith("0x")) continue;
-    if (name.includes("-usage")) continue; // Old naming convention
+
+    const isEvent = ["usage-", "maintenance-", "recycle-", "transfer-", "purchase-"].some(pre => name.startsWith(pre));
+    if (isEvent) continue;
 
     try {
       const data = await fs.readJson(path.join(STORAGE_DIR, f));
-      // Confirm it's a battery by checking schema fields roughly
+      // Confirm it's a battery by checking schema fields
       if (data.batteryId && data.serialNumber) {
         batteries.push(data);
       }
@@ -124,5 +126,6 @@ module.exports = {
   saveTokenId,
   getTokenId,
   deleteTokenId,
-  removeReport
+  removeReport,
+  STORAGE_DIR
 };

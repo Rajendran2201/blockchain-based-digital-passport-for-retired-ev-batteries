@@ -1,9 +1,9 @@
 {
-  "batteryId": "BAT-101",
-  "serialNumber": "SN-103224",
+  "batteryId": "BAT-001",
+  "serialNumber": "SN-001",
   "chemistryType": "LFP",
   "capacityKWh": 60,
-  "manufacturingDate": "2026-01-29T00:00:00.000Z",
+  "manufacturingDate": "2026-01-30T00:00:00.000Z",
   "manufacturerId": "MFG-12345",
   "carbonAmount": 100,
   "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
@@ -11,5 +11,6 @@
     "amount": 100,
     "unit": "kgCO2e"
   },
-  "idHash": "0xda0ff0d059259192715b227d866e7fdd572b433ec5360157d3401db5588cb9fa"
+  "idHash": "0x2a0d8a069ce103fd3eda43dd8e2b6a0ab8168d0d28bb4c53f34a7dc3b0b4bd6b",
+  "lifecycleState": "SecondLife"
 }
