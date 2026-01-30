@@ -12,5 +12,11 @@
     "unit": "kgCO2e"
   },
   "idHash": "0x2a0d8a069ce103fd3eda43dd8e2b6a0ab8168d0d28bb4c53f34a7dc3b0b4bd6b",
-  "lifecycleState": "SecondLife"
+  "lifecycleState": "SecondLife",
+  "isSold": true,
+  "buyerInfo": {
+    "buyerName": "rg",
+    "buyerContact": "5757",
+    "purchaseDate": "2026-01-30T17:52:02.031Z"
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "serviceDate": "2026-01-30T17:47:10.688Z",
+  "serviceProviderId": "REPAIR-1",
+  "repairType": "Inspection",
+  "postRepairSOH": 98,
+  "technicianSignature": "TECH-A",
+  "telemetry": {
+    "vAvg": 4.05,
+    "vMin": 3.8,
+    "vMax": 4.25,
+    "iAvg": 0.05,
+    "tAvg": 25,
+    "tMin": 23,
+    "tMax": 27
+  },
+  "batteryId": "VERIFY-1769795230251"
+}

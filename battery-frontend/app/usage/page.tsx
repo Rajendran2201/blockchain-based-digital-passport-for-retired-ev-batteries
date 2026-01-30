@@ -14,6 +14,15 @@ export default function UsagePage() {
         sohPercentage: 100,
         mileage: 0,
         averageTempCelsius: 25,
+        telemetry: {
+            vAvg: 3.7,
+            vMin: 3.2,
+            vMax: 4.2,
+            iAvg: 0.5,
+            tAvg: 25,
+            tMin: 20,
+            tMax: 35
+        }
     });
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(false);
@@ -64,7 +73,8 @@ export default function UsagePage() {
             snapshotDate: new Date(form.snapshotDate).toISOString(),
             sohPercentage: Number(form.sohPercentage),
             mileage: Number(form.mileage),
-            averageTempCelsius: Number(form.averageTempCelsius)
+            averageTempCelsius: Number(form.averageTempCelsius),
+            telemetry: form.telemetry
         };
 
         try {
@@ -180,10 +190,49 @@ export default function UsagePage() {
                                         className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:border-gray-900 transition-all"
                                     />
                                 </div>
-                                <div className="flex flex-col justify-end">
-                                    <p className="text-[10px] text-gray-400 font-medium italic mb-2">Verified telemetry data</p>
+                            </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <div className="space-y-6">
+                                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Diagnostic Telemetry Baseline</label>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Avg Voltage (V)</label>
+                                        <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.vAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, vAvg: parseFloat(e.target.value) } })} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Min Voltage</label>
+                                        <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.vMin} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, vMin: parseFloat(e.target.value) } })} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Max Voltage</label>
+                                        <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.vMax} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, vMax: parseFloat(e.target.value) } })} />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Avg Temp (°C)</label>
+                                        <input type="number" step="0.1" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.tAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, tAvg: parseFloat(e.target.value) } })} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Min Temp</label>
+                                        <input type="number" step="0.1" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.tMin} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, tMin: parseFloat(e.target.value) } })} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Max Temp</label>
+                                        <input type="number" step="0.1" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.tMax} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, tMax: parseFloat(e.target.value) } })} />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase">Mean Discharge (A)</label>
+                                    <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.iAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, iAvg: parseFloat(e.target.value) } })} />
                                 </div>
                             </div>
+
+                            <div className="h-px bg-gray-100 my-4" />
 
                             <button
                                 type="submit"

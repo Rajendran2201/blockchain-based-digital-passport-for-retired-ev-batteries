@@ -1,0 +1,24 @@
+{
+  "batteryId": "BAT-22",
+  "serialNumber": "SN-0222",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-30T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "telemetry": {
+    "vAvg": 2,
+    "vMin": 3.5,
+    "vMax": 4.2,
+    "iAvg": 0.5,
+    "tAvg": 17.9,
+    "tMin": 15,
+    "tMax": 20
+  },
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0x71a3df63bcc9896ed16ccbbfbe0e53cd4d4a2682b9cf2c16ba14655e6dc37b13"
+}

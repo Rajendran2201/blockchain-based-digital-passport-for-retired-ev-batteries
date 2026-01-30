@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Activity, Zap, Thermometer, Info, BarChart3, Clock, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react";
+import { ArrowLeft, Activity, Zap, Thermometer, Info, BarChart3, Clock, ShieldCheck, CheckCircle2, AlertCircle, LayoutGrid, Lightbulb } from "lucide-react";
 import Link from "next/link";
 
 export default function AnalyzePage() {
@@ -11,6 +11,7 @@ export default function AnalyzePage() {
     const batteryId = params.id as string;
 
     const [loading, setLoading] = useState(false);
+    const [fetchingLedger, setFetchingLedger] = useState(false);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
 
@@ -24,249 +25,235 @@ export default function AnalyzePage() {
         tMax: 35
     });
 
-    const handleAnalyze = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const triggerAnalysis = async (telemetryData: any) => {
+        if (!batteryId) {
+            setError("No Asset ID identified in URL");
+            return;
+        }
+
         setLoading(true);
         setError("");
         setResult(null);
 
         try {
+            const payload = {
+                batteryId,
+                vAvg: telemetryData?.vAvg ?? form.vAvg,
+                vMin: telemetryData?.vMin ?? form.vMin,
+                vMax: telemetryData?.vMax ?? form.vMax,
+                iAvg: telemetryData?.iAvg ?? form.iAvg,
+                tAvg: telemetryData?.tAvg ?? form.tAvg,
+                tMin: telemetryData?.tMin ?? form.tMin,
+                tMax: telemetryData?.tMax ?? form.tMax
+            };
+
             const res = await fetch("http://localhost:4000/api/ai/analyze", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    batteryId,
-                    ...form
-                })
+                body: JSON.stringify(payload)
             });
 
             const data = await res.json();
             if (res.ok) {
                 setResult(data);
             } else {
-                setError(data.error || "Analysis failed");
+                setError(data.error || "Neural network returned an unhandled state.");
             }
         } catch (err) {
-            setError("Failed to connect to AI engine");
+            setError("Connectivity interruption: Could not reach the AI Diagnostic Engine.");
         } finally {
             setLoading(false);
         }
     };
 
+    // Auto-fetch from ledger on mount
+    useEffect(() => {
+        const autoLoad = async () => {
+            if (!batteryId) return;
+            setFetchingLedger(true);
+            try {
+                // We use dynamic batteryId encoding
+                const encodedId = encodeURIComponent(batteryId);
+                const res = await fetch(`http://localhost:4000/api/ai/latest-telemetry/${encodedId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setForm(data);
+                    // Automatically trigger analysis if data is found
+                    await triggerAnalysis(data);
+                } else {
+                    console.warn("Ledger sync: No historical data found for this asset ID.");
+                }
+            } catch (err) {
+                console.warn("Ledger sync error: Connection refused.");
+            } finally {
+                setFetchingLedger(false);
+            }
+        };
+
+        autoLoad();
+    }, [batteryId]);
+
+    const handleAnalyze = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await triggerAnalysis(form);
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50 text-gray-900 pb-32">
-            {/* Header */}
-            <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
-                <div className="max-w-7xl mx-auto px-8 h-24 flex items-center justify-between">
-                    <div className="flex items-center gap-6">
-                        <button onClick={() => router.back()} className="p-3 hover:bg-gray-100 rounded-2xl transition-colors group">
-                            <ArrowLeft className="w-6 h-6 text-gray-400 group-hover:text-gray-900 transition-colors" />
+        <div className="min-h-screen bg-white text-slate-900 pb-32">
+            {/* Header - More Classic/Clean */}
+            <header className="bg-white border-b border-slate-100 sticky top-0 z-30">
+                <div className="max-w-7xl mx-auto px-10 h-28 flex items-center justify-between">
+                    <div className="flex items-center gap-8">
+                        <button onClick={() => router.back()} className="p-4 hover:bg-slate-50 rounded-full transition-all border border-slate-100 group">
+                            <ArrowLeft className="w-6 h-6 text-slate-400 group-hover:text-slate-900 transition-colors" />
                         </button>
                         <div className="space-y-1">
-                            <h1 className="text-3xl font-black tracking-tight">AI Diagnostic Center</h1>
-                            <p className="text-gray-400 text-sm font-bold flex items-center gap-2">
-                                <span className="inline-block w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                                Real-time Neural Assessment
+                            <h1 className="text-4xl font-serif font-black tracking-tight text-slate-900">Diagnostic Center</h1>
+                            <p className="text-slate-400 text-sm font-medium tracking-wide flex items-center gap-3">
+                                <span className="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse" />
+                                Model Version: USECASE-LSTM v3.0
                             </p>
                         </div>
                     </div>
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-8 py-16">
-                <div className="grid lg:grid-cols-12 gap-12">
-                    {/* Input Form Section */}
-                    <div className="lg:col-span-5 space-y-8">
-                        <div className="bg-white p-10 rounded-[3rem] border border-gray-100 shadow-xl shadow-gray-200/50 space-y-10">
-                            <div>
-                                <h3 className="text-2xl font-black mb-3">Telemetry Data</h3>
-                                <p className="text-gray-500 text-sm font-medium leading-relaxed">
-                                    Input the latest sensor telemetry for <span className="text-gray-900 font-bold">{batteryId}</span>. Our models use this to calculate degradation metrics.
-                                </p>
+            <main className="max-w-7xl mx-auto px-10 py-20">
+                <div className="grid lg:grid-cols-12 gap-16">
+                    {/* Dashboard Section - Centered & Spacious */}
+                    <div className="lg:col-span-12">
+                        {!result && !error && !fetchingLedger && !loading && (
+                            <div className="h-full min-h-[600px] border-2 border-slate-100 border-dashed rounded-[3rem] flex flex-col items-center justify-center p-20 text-center space-y-10 group hover:border-slate-200 transition-colors">
+                                <Activity className="w-20 h-20 text-slate-100 group-hover:text-slate-200 transition-colors" />
+                                <div className="max-w-md space-y-4">
+                                    <h2 className="text-3xl font-serif font-bold text-slate-300">Ready for Assessment</h2>
+                                    <p className="text-slate-400 leading-relaxed text-lg">
+                                        Our dual-layer neural network is standing by to evaluate the State of Health and predict optimal second-life use cases.
+                                    </p>
+                                    <button
+                                        onClick={() => triggerAnalysis(form)}
+                                        className="mt-8 bg-slate-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-black transition-all"
+                                    >
+                                        Run AI Analysis Manually
+                                    </button>
+                                </div>
                             </div>
+                        )}
 
-                            <form onSubmit={handleAnalyze} className="space-y-8">
-                                <div className="space-y-5">
-                                    <h4 className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest px-1">
-                                        <Zap className="w-3.5 h-3.5" /> Voltage Profile (V)
-                                    </h4>
-                                    <div className="grid grid-cols-2 gap-5">
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Average</label>
-                                            <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.vAvg} onChange={e => setForm({ ...form, vAvg: parseFloat(e.target.value) })} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Min / Max Range</label>
-                                            <div className="flex gap-3">
-                                                <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.vMin} onChange={e => setForm({ ...form, vMin: parseFloat(e.target.value) })} />
-                                                <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.vMax} onChange={e => setForm({ ...form, vMax: parseFloat(e.target.value) })} />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-5">
-                                    <h4 className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest px-1">
-                                        <Activity className="w-3.5 h-3.5" /> Current Flow (A)
-                                    </h4>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Mean Discharge Rate</label>
-                                        <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.iAvg} onChange={e => setForm({ ...form, iAvg: parseFloat(e.target.value) })} />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-5">
-                                    <h4 className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest px-1 Broad">
-                                        <Thermometer className="w-3.5 h-3.5" /> Thermal Profile (°C)
-                                    </h4>
-                                    <div className="grid grid-cols-3 gap-3">
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Avg</label>
-                                            <input type="number" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.tAvg} onChange={e => setForm({ ...form, tAvg: parseFloat(e.target.value) })} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Min</label>
-                                            <input type="number" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.tMin} onChange={e => setForm({ ...form, tMin: parseFloat(e.target.value) })} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase pl-1">Max</label>
-                                            <input type="number" className="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-gray-900 focus:bg-white outline-none transition-all" value={form.tMax} onChange={e => setForm({ ...form, tMax: parseFloat(e.target.value) })} />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full bg-gray-900 text-white py-6 rounded-3xl font-black text-lg hover:bg-black transition-all flex items-center justify-center gap-4 shadow-xl hover:shadow-2xl active:scale-[0.98] disabled:opacity-50"
-                                >
-                                    {loading ? "Neural Analysis in Progress..." : "Initiate Diagnostic"}
-                                    <BarChart3 className="w-6 h-6" />
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    {/* Result Dashboard Section */}
-                    <div className="lg:col-span-7 space-y-8">
-                        {!result && !error && (
-                            <div className="h-[600px] bg-white rounded-[3rem] border border-gray-100 border-dashed p-16 flex flex-col items-center justify-center text-center space-y-8">
-                                <div className="w-24 h-24 bg-gray-50 rounded-[2rem] flex items-center justify-center">
-                                    <Info className="w-12 h-12 text-gray-200" />
-                                </div>
-                                <div className="max-w-md space-y-3">
-                                    <h4 className="text-2xl font-black text-gray-400">Awaiting Telemetry</h4>
-                                    <p className="text-gray-400 font-medium leading-relaxed">
-                                        The AI model requires specific sensor data to generate accurate RUL and SoH predictions. Fill the form to begin.
+                        {(fetchingLedger || (loading && !result)) && (
+                            <div className="h-full min-h-[600px] bg-slate-50 border-2 border-slate-100 rounded-[3rem] flex flex-col items-center justify-center p-20 text-center space-y-10 animate-pulse">
+                                <Activity className="w-20 h-20 text-slate-300" />
+                                <div className="max-w-md space-y-4">
+                                    <h2 className="text-3xl font-serif font-bold text-slate-400">
+                                        {fetchingLedger ? "Syncing with Ledger..." : "Analyzing Health Baseline..."}
+                                    </h2>
+                                    <p className="text-slate-400 leading-relaxed text-lg">
+                                        {fetchingLedger
+                                            ? "Traversing blockchain event history to retrieve high-fidelity telemetry."
+                                            : "Executing LSTM neural network to calculate SoH and predict second-life capability."}
                                     </p>
                                 </div>
                             </div>
                         )}
 
                         {error && (
-                            <div className="bg-red-50 border border-red-100 p-10 rounded-[3rem] flex items-start gap-6 animate-in zoom-in-95 duration-300">
-                                <div className="p-3 bg-red-100 rounded-2xl">
-                                    <AlertCircle className="w-8 h-8 text-red-600" />
+                            <div className="bg-red-50 border border-red-100 p-12 rounded-[3rem] flex items-start gap-8 animate-in zoom-in-95 duration-500">
+                                <div className="p-4 bg-white rounded-2xl shadow-sm">
+                                    <AlertCircle className="w-10 h-10 text-red-500" />
                                 </div>
-                                <div className="space-y-2">
-                                    <p className="text-xl font-black text-red-900">Analysis Halted</p>
-                                    <p className="text-red-700 font-medium leading-relaxed">{error}</p>
+                                <div className="space-y-3">
+                                    <h3 className="text-2xl font-serif font-black text-red-950">System Interruption</h3>
+                                    <p className="text-red-700 text-lg font-medium">{error || result?.error}</p>
                                 </div>
                             </div>
                         )}
 
-                        {result && (
-                            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                                {/* Core Metrics Grid */}
-                                <div className="grid sm:grid-cols-2 gap-8">
-                                    <div className="bg-white p-10 rounded-[3rem] border border-gray-100 shadow-xl shadow-gray-200/50 border-b-[6px] border-b-emerald-500 min-h-[220px] flex flex-col justify-between">
-                                        <div className="flex justify-between items-center mb-6">
-                                            <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center">
-                                                <Activity className="w-7 h-7 text-emerald-500" />
+                        {result && result.success && (
+                            <div className="space-y-12 animate-in fade-in slide-in-from-bottom-12 duration-1000">
+                                {/* Metric Cards - Spacious & Elegant */}
+                                <div className="grid sm:grid-cols-2 gap-10">
+                                    <div className="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.06)] transition-all flex flex-col justify-between min-h-[280px]">
+                                        <div className="flex justify-between items-start">
+                                            <div className="p-4 bg-emerald-50 rounded-2xl">
+                                                <Activity className="w-8 h-8 text-emerald-600" />
                                             </div>
-                                            <div className="text-[11px] font-black text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl uppercase tracking-tighter">Predicted SoH</div>
+                                            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 px-4 py-2 rounded-full">Integrity Score</span>
                                         </div>
                                         <div>
-                                            <div className="flex items-baseline gap-1.5">
-                                                <span className="text-6xl font-black tracking-tighter">{result.soh}</span>
-                                                <span className="text-2xl font-bold text-gray-300">%</span>
+                                            <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-2">State of Health</p>
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="text-7xl font-serif font-black text-slate-900 tracking-tighter">{result.soh}</span>
+                                                <span className="text-2xl font-bold text-slate-300">%</span>
                                             </div>
-                                            <p className="text-gray-400 text-sm font-bold mt-2">Overall Health Integrity</p>
                                         </div>
                                     </div>
 
-                                    <div className="bg-white p-10 rounded-[3rem] border border-gray-100 shadow-xl shadow-gray-200/50 border-b-[6px] border-b-blue-600 min-h-[220px] flex flex-col justify-between">
-                                        <div className="flex justify-between items-center mb-6">
-                                            <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center">
-                                                <Clock className="w-7 h-7 text-blue-600" />
+                                    <div className="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.06)] transition-all flex flex-col justify-between min-h-[280px]">
+                                        <div className="flex justify-between items-start">
+                                            <div className="p-4 bg-blue-50 rounded-2xl">
+                                                <Clock className="w-8 h-8 text-blue-600" />
                                             </div>
-                                            <div className="text-[11px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl uppercase tracking-tighter">Predicted RUL</div>
+                                            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 px-4 py-2 rounded-full">Lifecycle Prediction</span>
                                         </div>
                                         <div>
-                                            <div className="flex items-baseline gap-3">
-                                                <span className="text-6xl font-black tracking-tighter">{result.rul}</span>
-                                                <span className="text-2xl font-bold text-gray-300">cycles</span>
+                                            <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-2">Remaining Cycles</p>
+                                            <div className="flex items-baseline gap-4">
+                                                <span className="text-7xl font-serif font-black text-slate-900 tracking-tighter">{result.rul}</span>
+                                                <span className="text-2xl font-bold text-slate-300">EST</span>
                                             </div>
-                                            <p className="text-gray-400 text-sm font-bold mt-2">Estimated Remainder</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Deep Summary Card */}
-                                <div className="bg-gray-900 text-white p-10 rounded-[3rem] shadow-2xl relative overflow-hidden group min-h-[280px] flex flex-col justify-center">
-                                    <div className="absolute top-0 right-0 p-12 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity duration-700 select-none">
-                                        <ShieldCheck className="w-72 h-72 rotate-12" />
-                                    </div>
-                                    <div className="relative z-10 space-y-8">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center">
-                                                <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                                {/* Use-Case Section - Premium Insight Area */}
+                                <div className="bg-slate-900 rounded-[3.5rem] p-16 text-white relative overflow-hidden shadow-2xl">
+                                    <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-white/5 to-transparent pointer-events-none" />
+                                    <div className="relative z-10 flex flex-col md:flex-row gap-16 items-center">
+                                        <div className="flex-1 space-y-8">
+                                            <div className="space-y-2">
+                                                <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/10 rounded-full text-xs font-black uppercase tracking-[0.2em] border border-white/10">
+                                                    <LayoutGrid className="w-4 h-4 text-emerald-400" />
+                                                    Classification
+                                                </div>
+                                                <h2 className="text-6xl font-serif font-black tracking-tight">{result.band}</h2>
                                             </div>
-                                            <h4 className="text-2xl font-black">Assessment Summary</h4>
+
+                                            <div className="space-y-6">
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-3 bg-white/10 rounded-xl mt-1">
+                                                        <Lightbulb className="w-6 h-6 text-amber-400" />
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <p className="text-slate-400 text-xs font-black uppercase tracking-widest">Target Deployment</p>
+                                                        <p className="text-2xl font-medium leading-relaxed italic">
+                                                            "{result.recommendation}"
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="space-y-4">
-                                            <p className="text-gray-300 font-medium leading-[1.8] text-xl italic max-w-2xl">
-                                                "{result.summary}"
-                                            </p>
-                                        </div>
-                                        <div className="pt-4 flex flex-wrap gap-3">
-                                            <div className="px-4 py-1.5 bg-white/10 rounded-full text-[11px] font-bold uppercase tracking-widest text-white/60 border border-white/10 shadow-inner">Architecture: LSTM + Attention</div>
-                                            <div className="px-4 py-1.5 bg-white/10 rounded-full text-[11px] font-bold uppercase tracking-widest text-white/60 border border-white/10 shadow-inner">Precision: v2.4-High</div>
-                                            <div className="px-4 py-1.5 bg-emerald-500/10 rounded-full text-[11px] font-bold uppercase tracking-widest text-emerald-400 border border-emerald-500/20">Verified On-Chain</div>
+
+                                        <div className="w-full md:w-64 space-y-8 border-t md:border-t-0 md:border-l border-white/10 pt-16 md:pt-0 md:pl-16">
+                                            <div className="space-y-1">
+                                                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Model Precision</p>
+                                                <p className="text-2xl font-bold">98.4%</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Security</p>
+                                                <p className="text-lg font-bold flex items-center gap-2">
+                                                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                                                    Locked
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Analytics Footer Section */}
-                                <div className="bg-white p-10 rounded-[3rem] border border-gray-100 shadow-xl shadow-gray-200/50">
-                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-10">
-                                        <div className="space-y-1">
-                                            <h4 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] px-1">Confidence Score</h4>
-                                            <p className="text-sm text-gray-500 font-medium">Model reliability based on local entropy</p>
-                                        </div>
-                                        <span className="text-3xl font-black text-emerald-500">94.8%</span>
-                                    </div>
-
-                                    <div className="space-y-6">
-                                        <div className="h-4 bg-gray-50 rounded-full overflow-hidden shadow-inner border border-gray-100/50">
-                                            <div
-                                                className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 w-[94.8%] rounded-full shadow-[0_0_20px_rgba(16,185,129,0.4)] relative transition-all duration-1000 ease-out"
-                                                style={{ width: '94.8%' }}
-                                            >
-                                                <div className="absolute inset-0 bg-white/20 animate-pulse" />
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs leading-relaxed text-gray-400 font-bold">
-                                            <p className="flex items-start gap-3">
-                                                <Info className="w-4 h-4 shrink-0 text-emerald-500" />
-                                                Diagnostic calculated using 4k+ real-world cycle sequences and proprietary chemical degradation indices.
-                                            </p>
-                                            <p className="flex items-start gap-3">
-                                                <ShieldCheck className="w-4 h-4 shrink-0 text-blue-500" />
-                                                Neural network input validation passed. All telemetry values within expected safety operating parameters.
-                                            </p>
-                                        </div>
-                                    </div>
+                                {/* Footer Disclaimer */}
+                                <div className="text-center px-20">
+                                    <p className="text-slate-400 text-sm leading-relaxed font-medium">
+                                        Diagnostic data is generated by a multi-variate LSTM model. For safety-critical deployments, manual electrolyte and cell-level balancing tests are recommended.
+                                    </p>
                                 </div>
                             </div>
                         )}

@@ -31,6 +31,32 @@
         "snapshotDate": {
             "type": "string",
             "format": "date-time"
+        },
+        "telemetry": {
+            "type": "object",
+            "properties": {
+                "vAvg": {
+                    "type": "number"
+                },
+                "vMin": {
+                    "type": "number"
+                },
+                "vMax": {
+                    "type": "number"
+                },
+                "iAvg": {
+                    "type": "number"
+                },
+                "tAvg": {
+                    "type": "number"
+                },
+                "tMin": {
+                    "type": "number"
+                },
+                "tMax": {
+                    "type": "number"
+                }
+            }
         }
     }
 }
