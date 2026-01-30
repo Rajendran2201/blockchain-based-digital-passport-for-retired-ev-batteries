@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Save, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import AccessGuard from "../components/AccessGuard";
+import FileUpload from "../components/FileUpload";
 
 export default function RepairPage() {
     const searchParams = useSearchParams();
@@ -19,6 +20,7 @@ export default function RepairPage() {
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(false);
     const [lifecycleState, setLifecycleState] = useState<string | null>(null);
+    const [attachment, setAttachment] = useState<any>(null);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
 
@@ -67,6 +69,7 @@ export default function RepairPage() {
             repairType: form.repairType,
             postRepairSOH: Number(form.postRepairSOH),
             technicianSignature: form.technicianSignature,
+            attachment,
             replacedComponents: []
         };
 
@@ -196,6 +199,15 @@ export default function RepairPage() {
                                     />
                                 </div>
                             </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <FileUpload
+                                onUploadSuccess={(file) => setAttachment(file)}
+                                label="Diagnostic Report / Maintenance Record (PDF)"
+                            />
+
+                            <div className="h-px bg-gray-100 my-8" />
 
                             <button
                                 type="submit"

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck, ShoppingCart, Tag, Download } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Calendar, Hash, ArrowRight, ShieldCheck, ShoppingCart, Tag, Download, FileText } from "lucide-react";
 import AccessGuard from "../components/AccessGuard";
 import { useAuth } from "../context/AuthContext";
 import Link from "next/link";
@@ -55,47 +55,74 @@ export default function VerifyPage() {
         if (!verifyResult || !batteryHistory.length) return;
 
         const doc = new jsPDF();
+        const isTampered = !verifyResult.integrity;
 
         // Header
         doc.setFontSize(22);
-        doc.text("Battery Passport Ledger", 14, 20);
+        if (isTampered) {
+            doc.setTextColor(220, 0, 0);
+            doc.text("⚠️ TAMPERED Battery Passport Ledger", 14, 20);
+        } else {
+            doc.setTextColor(0, 0, 0);
+            doc.text("Battery Passport Ledger", 14, 20);
+        }
 
         doc.setFontSize(10);
         doc.setTextColor(100);
         doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 28);
 
+        if (isTampered) {
+            doc.setFontSize(12);
+            doc.setTextColor(220, 0, 0);
+            doc.setFont("helvetica", "bold");
+            doc.text("WARNING: This document contains data that does NOT match the blockchain hash.", 14, 34);
+            doc.setFont("helvetica", "normal");
+        }
+
         // Asset Info
         doc.setFontSize(14);
         doc.setTextColor(0);
-        doc.text("Asset Summary", 14, 40);
+        doc.text("Asset Summary", 14, 42);
 
         const summaryData = [
             ["Battery ID", batteryId],
-            ["Authenticity", verifyResult.integrity ? "VERIFIED" : "FAILED"],
-            ["On-Chain Hash", verifyResult.onChainHash],
+            ["Authenticity", isTampered ? "⚠️ FAILED / TAMPERED" : "✅ VERIFIED"],
+            ["Blockchain Sync", verifyResult.integrity ? "Symmetric" : "Mismatch Detected"],
             ["Current Status", verifyResult.status === 3 ? "DECOMMISSIONED" : (verifyResult.report?.isSold ? "SOLD" : "ACTIVE")]
         ];
 
         autoTable(doc, {
-            startY: 45,
+            startY: 47,
             head: [["Field", "Value"]],
             body: summaryData,
             theme: 'striped',
-            headStyles: { fillColor: [40, 40, 40] }
+            headStyles: { fillColor: isTampered ? [220, 0, 0] : [40, 40, 40] }
         });
 
         // Lifecycle Events
         doc.setFontSize(14);
+        doc.setTextColor(0);
         doc.text("Lifecycle History (Audit Trail)", 14, (doc as any).lastAutoTable.finalY + 15);
 
         const tableBody = batteryHistory.map((evt) => {
             const date = new Date(evt.timestamp * 1000).toLocaleString();
             const type = getEventType(evt);
-            const dataDetails = Object.entries(evt.data || {})
-                .map(([k, v]) => `${k}: ${v}`)
-                .join(", ");
+            const isEventTampered = verifyResult.tamperedEvents?.includes(evt.index);
 
-            return [date, type, dataDetails];
+            let dataDetails = "";
+            if (evt.data) {
+                dataDetails = Object.entries(evt.data)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join(", ");
+            } else {
+                dataDetails = "DATA MISSING OR UNREADABLE";
+            }
+
+            return [
+                date,
+                isEventTampered ? `⚠️ ${type} (TAMPERED)` : type,
+                dataDetails
+            ];
         });
 
         autoTable(doc, {
@@ -105,11 +132,39 @@ export default function VerifyPage() {
             theme: 'grid',
             headStyles: { fillColor: [60, 60, 60] },
             columnStyles: {
+                1: { cellWidth: 40 },
                 2: { cellWidth: 100 }
+            },
+            didParseCell: function (data) {
+                if (data.section === 'body' && data.column.index === 1) {
+                    const rowIndex = data.row.index;
+                    if (verifyResult.tamperedEvents?.includes(batteryHistory[rowIndex]?.index)) {
+                        data.cell.styles.textColor = [220, 0, 0];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                }
             }
         });
 
-        doc.save(`${batteryId}_Passport_Ledger.pdf`);
+        if (isTampered) {
+            doc.setFontSize(14);
+            doc.setTextColor(220, 0, 0);
+            doc.text("Tamper Audit Report", 14, (doc as any).lastAutoTable.finalY + 15);
+
+            doc.setFontSize(10);
+            doc.setTextColor(0);
+            const tamperText = `The following recovery points in the battery's history have been modified or corrupted:\n` +
+                verifyResult.tamperedEvents.map((idx: number) => {
+                    const evt = batteryHistory.find(h => h.index === idx);
+                    return `- Event #${idx}: ${getEventType(evt)} (Hash Mismatch)`;
+                }).join("\n");
+
+            const splitText = doc.splitTextToSize(tamperText, 180);
+            doc.text(splitText, 14, (doc as any).lastAutoTable.finalY + 22);
+        }
+
+        const filename = isTampered ? `TAMPERED_${batteryId}_Ledger.pdf` : `${batteryId}_Ledger.pdf`;
+        doc.save(filename);
     };
 
     const handleDelete = async () => {
@@ -235,15 +290,17 @@ export default function VerifyPage() {
                                 </div>
 
                                 <div className="flex flex-col items-end gap-3">
-                                    {verifyResult.integrity && (
-                                        <button
-                                            onClick={handleDownloadPDF}
-                                            className="flex items-center gap-2 bg-white text-green-700 px-6 py-3 rounded-xl font-bold border border-green-200 hover:bg-green-50 transition-all active:scale-95 shadow-sm group"
-                                        >
-                                            <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
-                                            Download Ledger PDF
-                                        </button>
-                                    )}
+                                    <button
+                                        onClick={handleDownloadPDF}
+                                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all active:scale-95 shadow-sm group border ${verifyResult.integrity
+                                            ? "bg-white text-green-700 border-green-200 hover:bg-green-50"
+                                            : "bg-red-600 text-white border-red-700 hover:bg-red-700"
+                                            }`}
+                                    >
+                                        <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
+                                        {verifyResult.integrity ? "Download Ledger PDF" : "Download Tamper Report"}
+                                    </button>
+
                                     {verifyResult.status === 3 && (
                                         <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl flex items-center gap-3 animate-pulse">
                                             <XCircle className="w-6 h-6 text-red-400" />
@@ -350,35 +407,87 @@ export default function VerifyPage() {
                                     <div key={i} className="relative">
                                         <span className={`absolute -left-[41px] top-1 w-6 h-6 rounded-full border-4 border-white shadow-sm ${i === 0 ? "bg-gray-900" : "bg-white border-gray-300"}`}></span>
 
-                                        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+                                        <div className={`bg-white rounded-2xl border p-6 shadow-sm transition-all ${verifyResult.tamperedEvents?.includes(evt.index)
+                                            ? "border-red-500 bg-red-50/30 ring-1 ring-red-200"
+                                            : "border-gray-200 hover:shadow-md"
+                                            }`}>
                                             <div className="flex justify-between items-start mb-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="bg-gray-50 p-2 rounded-lg">
+                                                    <div className={`p-2 rounded-lg ${verifyResult.tamperedEvents?.includes(evt.index) ? "bg-red-100" : "bg-gray-50"}`}>
                                                         {getEventIcon(evt)}
                                                     </div>
                                                     <div>
-                                                        <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>
+                                                        <div className="flex items-center gap-2">
+                                                            <h3 className="font-bold text-gray-900 text-lg">{getEventType(evt)}</h3>
+                                                            {verifyResult.tamperedEvents?.includes(evt.index) && (
+                                                                <span className="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full uppercase tracking-tighter animate-pulse">
+                                                                    TAMPERED
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                         <p className="text-xs text-gray-500 font-medium">{new Date(evt.timestamp * 1000).toLocaleString()}</p>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Event Details */}
-                                            <div className="grid grid-cols-2 gap-4 text-sm mt-4 pt-4 border-t border-gray-50">
-                                                {Object.entries(evt.data || {}).map(([k, v]: any) => (
+                                            <div className={`grid grid-cols-2 gap-4 text-sm mt-4 pt-4 border-t ${verifyResult.tamperedEvents?.includes(evt.index) ? "border-red-100" : "border-gray-50"}`}>
+                                                {evt.data ? Object.entries(evt.data).map(([k, v]: any) => (
                                                     k !== 'carbonFootprint' && typeof v !== 'object' && (
                                                         <div key={k}>
                                                             <span className="text-gray-400 capitalize text-xs font-semibold">{k.replace(/([A-Z])/g, ' $1').trim()}</span>
-                                                            <p className="font-medium text-gray-900">{String(v)}</p>
+                                                            <p className={`font-medium ${verifyResult.tamperedEvents?.includes(evt.index) ? "text-red-900" : "text-gray-900"}`}>
+                                                                {String(v)}
+                                                            </p>
                                                         </div>
                                                     )
-                                                ))}
+                                                )) : (
+                                                    <div className="col-span-2 text-red-600 font-bold flex items-center gap-2 py-2">
+                                                        <XCircle className="w-4 h-4" />
+                                                        Local data missing or unreadable - Fingerprint Mismatch
+                                                    </div>
+                                                )}
                                             </div>
 
-                                            <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
-                                                <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
+                                            {evt.data?.attachment && (
+                                                <div className={`mt-4 p-4 rounded-xl flex items-center justify-between group/file transition-all border ${verifyResult.tamperedEvents?.includes(evt.index)
+                                                        ? "bg-red-100/50 border-red-200"
+                                                        : "bg-blue-50 border-blue-100 hover:bg-white hover:border-blue-300 shadow-sm"
+                                                    }`}>
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`p-2 rounded-lg ${verifyResult.tamperedEvents?.includes(evt.index) ? "bg-red-200" : "bg-blue-100"}`}>
+                                                            <FileText className={`w-5 h-5 ${verifyResult.tamperedEvents?.includes(evt.index) ? "text-red-700" : "text-blue-700"}`} />
+                                                        </div>
+                                                        <div>
+                                                            <p className={`text-xs font-black ${verifyResult.tamperedEvents?.includes(evt.index) ? "text-red-900" : "text-blue-900"}`}>
+                                                                {evt.data.attachment.originalName}
+                                                            </p>
+                                                            <p className="text-[10px] text-blue-600/70 font-black uppercase tracking-widest mt-0.5">
+                                                                PDF Resource • Verified
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <a
+                                                        href={`http://localhost:4000/storage/attachments/${evt.data.attachment.filename}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className={`p-2 rounded-lg transition-all ${verifyResult.tamperedEvents?.includes(evt.index)
+                                                                ? "bg-red-600 text-white hover:bg-red-700"
+                                                                : "bg-blue-600 text-white hover:bg-blue-700 shadow-md group-hover/file:scale-110"
+                                                            }`}
+                                                    >
+                                                        <Download className="w-4 h-4" />
+                                                    </a>
+                                                </div>
+                                            )}
+
+                                            <div className={`mt-4 pt-3 border-t flex items-center justify-between ${verifyResult.tamperedEvents?.includes(evt.index) ? "border-red-100" : "border-gray-50"}`}>
+                                                <span className={`text-xs font-mono flex items-center gap-1 ${verifyResult.tamperedEvents?.includes(evt.index) ? "text-red-500" : "text-gray-400"}`}>
                                                     <Hash className="w-3 h-3" /> {evt.dataHash.slice(0, 20)}...
                                                 </span>
+                                                {verifyResult.tamperedEvents?.includes(evt.index) && (
+                                                    <span className="text-[10px] text-red-600 font-bold uppercase tracking-widest">Verification Failed</span>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

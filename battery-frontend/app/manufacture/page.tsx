@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Save } from "lucide-react";
 import AccessGuard from "../components/AccessGuard";
+import FileUpload from "../components/FileUpload";
 
 export default function ManufacturePage() {
     const [batteryId, setBatteryId] = useState("");
@@ -15,6 +16,7 @@ export default function ManufacturePage() {
         carbonAmount: 100,
         ownerAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
     });
+    const [attachment, setAttachment] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
@@ -28,6 +30,7 @@ export default function ManufacturePage() {
         const payload = {
             batteryId,
             ...form,
+            attachment,
             capacityKWh: Number(form.capacityKWh),
             manufacturingDate: new Date(form.manufacturingDate).toISOString(),
             carbonFootprint: { amount: Number(form.carbonAmount), unit: "kgCO2e" }
@@ -150,6 +153,13 @@ export default function ManufacturePage() {
                                     <span className="absolute right-4 top-3.5 text-gray-400 text-sm font-medium">kgCO2e</span>
                                 </div>
                             </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <FileUpload
+                                onUploadSuccess={(file) => setAttachment(file)}
+                                label="Technical Documentation (PDF)"
+                            />
 
                             <div className="h-px bg-gray-100 my-8" />
 

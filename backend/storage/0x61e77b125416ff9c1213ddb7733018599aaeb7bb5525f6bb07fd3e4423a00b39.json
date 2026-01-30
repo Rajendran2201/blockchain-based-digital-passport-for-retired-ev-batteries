@@ -1,7 +1,7 @@
 {
   "decommissionDate": "2026-01-30T00:00:00.000Z",
   "recyclingFacilityId": "RECYCLE-BASE-01",
-  "finalSOH": 80,
+  "finalSOH": 90,
   "finalState": "SecondLife",
   "recoveryPercentage": 95,
   "recoveredMaterials": [

@@ -9,8 +9,9 @@ const HashService = require('../services/hash.service');
 router.post('/manufacture', async (req, res) => {
     try {
         const data = req.body;
+        const { attachment, ...schemaData } = data;
 
-        const validation = ValidationService.validateData('manufacturing.schema.json', data);
+        const validation = ValidationService.validateData('manufacturing.schema.json', schemaData);
         if (!validation.isValid) {
             return res.status(400).json({ error: 'Invalid Schema', details: validation.errors });
         }
@@ -79,9 +80,10 @@ router.post('/repair/:batteryId', async (req, res) => {
     try {
         const { batteryId } = req.params;
         const data = req.body;
-        console.log('[REPAIR] Received request for battery:', batteryId, 'with data:', JSON.stringify(data));
+        const { attachment, ...schemaData } = data;
+        console.log('[REPAIR] Received request for battery:', batteryId, 'with data (schema part):', JSON.stringify(schemaData));
 
-        const validation = ValidationService.validateData('maintenance.schema.json', data);
+        const validation = ValidationService.validateData('maintenance.schema.json', schemaData);
         if (!validation.isValid) {
             console.log('[REPAIR] Validation failed:', validation.errors);
             return res.status(400).json({ error: 'Invalid Repair Schema', details: validation.errors });

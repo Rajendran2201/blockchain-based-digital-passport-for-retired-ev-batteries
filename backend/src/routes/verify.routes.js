@@ -32,38 +32,50 @@ router.get("/:batteryId", async (req, res) => {
       }
 
       const decommissioned = await isDecommissioned(tId);
-      const event = await readLifecycleEvent(tId, 0);
-      const onChainHash = event.dataHash;
+      const status = await require("../services/blockchain.service").getBatteryStatus(tId);
 
-      const currentReport = await loadReport(batteryId);
-      const originalReport = await loadReport(onChainHash);
-
-      if (!currentReport) {
-        return res.status(404).json({
-          error: "Data Missing",
-          details: `Local JSON report for ${batteryId} is missing.`
-        });
-      }
-
-      // Semantic Integrity Check: 
-      // Compare fields from original report to current report
       let integrity = true;
-      if (!originalReport) {
-        integrity = false;
-      } else {
-        for (const key in originalReport) {
-          if (JSON.stringify(originalReport[key]) !== JSON.stringify(currentReport[key])) {
-            integrity = false;
-            break;
-          }
+      let tamperedEvents = [];
+
+      // Loop through ALL lifecycle events on-chain
+      console.log(`[VERIFY] Checking ${count} events for Token ${tId}...`);
+      for (let i = 0; i < count; i++) {
+        const evt = await readLifecycleEvent(tId, i);
+        const onChainHash = evt.dataHash;
+
+        // Load the local report by this exact hash
+        const localData = await loadReport(onChainHash);
+
+        if (!localData) {
+          console.warn(`[VERIFY] ⚠️ Missing local file for hash ${onChainHash} (Event ${i})`);
+          integrity = false;
+          tamperedEvents.push(i);
+          continue;
+        }
+
+        // Re-calculate hash to detect tampering
+        const jsonString = JSON.stringify(localData, null, 2);
+        const buffer = Buffer.from(jsonString);
+        const { keccak256 } = require("ethers");
+        const localHash = keccak256(buffer);
+
+        if (localHash !== onChainHash) {
+          console.warn(`[VERIFY] ❌ INTEGRITY BREACH at Event ${i}!`);
+          console.warn(`[VERIFY] Expected: ${onChainHash}`);
+          console.warn(`[VERIFY] Actual:   ${localHash}`);
+          integrity = false;
+          tamperedEvents.push(i);
+        } else {
+          console.log(`[VERIFY] ✅ Event ${i} verified.`);
         }
       }
+      console.log(`[VERIFY] Final Status for ${batteryId}: ${integrity ? "SAFE" : "TAMPERED"}`);
 
-      const status = await require("../services/blockchain.service").getBatteryStatus(tId);
+      const currentReport = await loadReport(batteryId);
 
       res.json({
         integrity,
-        onChainHash,
+        tamperedEvents,
         report: currentReport,
         isDecommissioned: decommissioned,
         status: Number(status)
