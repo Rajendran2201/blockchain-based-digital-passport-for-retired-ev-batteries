@@ -76,6 +76,10 @@
                     "type": "number"
                 }
             }
+        },
+        "healthRestorationFactor": {
+            "type": "number",
+            "minimum": 0
         }
     }
 }

@@ -22,7 +22,9 @@ export default function UsagePage() {
             tAvg: 25,
             tMin: 20,
             tMax: 35
-        }
+        },
+        avgDepthOfDischarge: 80,
+        peakCurrent: 1.2
     });
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(false);
@@ -74,7 +76,9 @@ export default function UsagePage() {
             sohPercentage: Number(form.sohPercentage),
             mileage: Number(form.mileage),
             averageTempCelsius: Number(form.averageTempCelsius),
-            telemetry: form.telemetry
+            telemetry: form.telemetry,
+            avgDepthOfDischarge: Number(form.avgDepthOfDischarge),
+            peakCurrent: Number(form.peakCurrent)
         };
 
         try {
@@ -229,6 +233,39 @@ export default function UsagePage() {
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-bold text-gray-400 uppercase">Mean Discharge (A)</label>
                                     <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.iAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, iAvg: parseFloat(e.target.value) } })} />
+                                </div>
+                            </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <div className="space-y-6">
+                                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Usage Optimization Metrics</label>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Avg Depth of Discharge</label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none"
+                                                value={form.avgDepthOfDischarge}
+                                                onChange={e => setForm({ ...form, avgDepthOfDischarge: Number(e.target.value) })}
+                                            />
+                                            <span className="absolute right-3 top-3 text-[10px] text-gray-400 font-bold">%</span>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Peak Current (C)</label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none"
+                                                value={form.peakCurrent}
+                                                onChange={e => setForm({ ...form, peakCurrent: Number(e.target.value) })}
+                                            />
+                                            <span className="absolute right-3 top-3 text-[10px] text-gray-400 font-bold">C-Rate</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

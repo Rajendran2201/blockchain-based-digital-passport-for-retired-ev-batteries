@@ -63,7 +63,8 @@ def predict():
             "soh": round(min(1, max(0, soh)) * 100, 2), # Percentage
             "band": band,
             "recommendation": recommendation,
-            "summary": f"Battery analysis complete. This asset is categorized as {band}. Predicted RUL is {int(rul)} cycles with {soh*100:.1f}% SoH."
+            "summary": f"Battery analysis complete. This asset is categorized as {band}. Predicted RUL is {int(rul)} cycles with {soh*100:.1f}% SoH.",
+            "reasoning": f"Battery shows {band} suitability primarily due to its State of Health ({soh*100:.1f}%). Higher SoHs emphasize Backup Power stability, while mid-range SoHs are prioritized for Energy Storage."
         }
 
     except Exception as e:

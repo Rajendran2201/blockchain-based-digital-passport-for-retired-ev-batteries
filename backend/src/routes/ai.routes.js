@@ -158,6 +158,66 @@ async function aggregateCreditFeatures(batteryId) {
     }
 }
 
+async function aggregateLongevityFeatures(batteryId) {
+    try {
+        const tId = await StorageService.getTokenId(batteryId);
+        if (tId === null) return null;
+
+        const count = await BlockchainService.getEventCount(tId);
+        let latestSoh = 100;
+        let avgDod = 80;
+        let peakCurrent = 1.0;
+        let totalRestoration = 0;
+
+        for (let i = 0; i < count; i++) {
+            const evt = await BlockchainService.readLifecycleEvent(tId, i);
+            const data = await StorageService.loadReport(evt.dataHash);
+            if (!data) continue;
+
+            if (data.sohPercentage) latestSoh = data.sohPercentage;
+            if (data.avgDepthOfDischarge) avgDod = data.avgDepthOfDischarge;
+            if (data.peakCurrent) peakCurrent = data.peakCurrent;
+            if (data.healthRestorationFactor) totalRestoration += data.healthRestorationFactor;
+        }
+
+        const mainReport = await StorageService.loadReport(batteryId);
+        return {
+            soh: latestSoh,
+            cycle_life_expectancy: mainReport?.cycleLifeExpectancy || 3000,
+            max_charge_rate: mainReport?.maxChargeRate || 2.0,
+            avg_depth_of_discharge: avgDod,
+            peak_current: peakCurrent,
+            restoration_gain: totalRestoration
+        };
+    } catch (e) {
+        console.error("Longevity feature aggregation error:", e);
+        return null;
+    }
+}
+
+router.get("/optimization/:batteryId", async (req, res) => {
+    const features = await aggregateLongevityFeatures(req.params.batteryId);
+    if (!features) return res.status(404).json({ error: "No historical data for longevity analysis." });
+
+    const scriptPath = path.join(__dirname, "../../../optimization/inference_longevity.py");
+    const pythonProcess = spawn("python", [scriptPath, JSON.stringify(features)]);
+
+    let dataString = "";
+    pythonProcess.stdout.on("data", (data) => dataString += data.toString());
+    pythonProcess.stderr.on("data", (data) => console.error(`Longevity AI Error: ${data}`));
+    pythonProcess.on("close", (code) => {
+        if (code !== 0) return res.status(500).json({ error: "Longevity Optimization Failed" });
+        try {
+            const jsonStart = dataString.indexOf('{');
+            const jsonEnd = dataString.lastIndexOf('}');
+            const jsonString = dataString.slice(jsonStart, jsonEnd + 1);
+            res.json(JSON.parse(jsonString));
+        } catch (e) {
+            res.status(500).json({ error: "Failed to parse Longevity response" });
+        }
+    });
+});
+
 router.get("/credit-score/:batteryId", async (req, res) => {
     const features = await aggregateCreditFeatures(req.params.batteryId);
     if (!features) {

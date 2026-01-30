@@ -64,7 +64,8 @@ def predict_credit_score():
             "creditScore": round(credit_score, 2),
             "grade": grade,
             "riskLevel": risk_level,
-            "summary": f"Battery Credit Health: {grade} with a {credit_score:.1f} credit rating. {risk_level} for second-life deployment."
+            "summary": f"Battery Credit Health: {grade} with a {credit_score:.1f} credit rating. {risk_level} for second-life deployment.",
+            "reasoning": f"The '{grade}' rating is derived from lifecycle telemetry features, with operating temperature stability and fast-charge ratio being the primary weighted drivers."
         }
     
     except Exception as e:

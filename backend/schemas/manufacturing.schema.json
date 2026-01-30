@@ -83,6 +83,14 @@
                     "type": "number"
                 }
             }
+        },
+        "cycleLifeExpectancy": {
+            "type": "number",
+            "minimum": 0
+        },
+        "maxChargeRate": {
+            "type": "number",
+            "minimum": 0
         }
     }
 }

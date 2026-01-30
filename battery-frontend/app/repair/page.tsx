@@ -24,7 +24,8 @@ export default function RepairPage() {
             tAvg: 25,
             tMin: 20,
             tMax: 35
-        }
+        },
+        healthRestorationFactor: 5
     });
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(false);
@@ -80,7 +81,8 @@ export default function RepairPage() {
             technicianSignature: form.technicianSignature,
             attachment,
             replacedComponents: [],
-            telemetry: form.telemetry
+            telemetry: form.telemetry,
+            healthRestorationFactor: Number(form.healthRestorationFactor)
         };
 
         try {
@@ -247,6 +249,25 @@ export default function RepairPage() {
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-bold text-gray-400 uppercase">Mean Discharge (A)</label>
                                     <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-100 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.iAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, iAvg: parseFloat(e.target.value) } })} />
+                                </div>
+                            </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <div className="space-y-6">
+                                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Maintenance Optimization</label>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase">Health Restoration Factor</label>
+                                    <div className="relative">
+                                        <input
+                                            type="number"
+                                            className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none"
+                                            value={form.healthRestorationFactor}
+                                            onChange={e => setForm({ ...form, healthRestorationFactor: Number(e.target.value) })}
+                                        />
+                                        <span className="absolute right-3 top-3 text-[10px] text-gray-400 font-bold">% Est. Gain</span>
+                                    </div>
+                                    <p className="text-[9px] text-gray-400 font-medium italic">Estimated Health improvement based on service performed.</p>
                                 </div>
                             </div>
 

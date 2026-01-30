@@ -63,14 +63,18 @@ export default function Home() {
           {/* Graphics / Placeholder */}
           <div className="relative">
             <div className="absolute -inset-4 bg-gradient-to-tr from-gray-100 to-transparent rounded-[4rem] -z-10" />
-            <div className="bg-white border border-gray-100 rounded-[3rem] p-8 shadow-2xl">
+            <div className="bg-white border border-gray-100 rounded-[3rem] p-8 shadow-2xl transition-all duration-700 hover:shadow-blue-500/10 hover:border-blue-100 animate-pulse-float">
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="h-4 w-32 bg-gray-100 rounded-full" />
+                  <div className="h-4 w-32 bg-gray-50 rounded-full" />
                   <div className="h-4 w-4 bg-gray-100 rounded-full" />
                 </div>
-                <div className="aspect-video bg-gray-50 rounded-2xl flex items-center justify-center border-2 border-dashed border-gray-100">
-                  <ShieldCheck className="w-12 h-12 text-gray-200" />
+                <div className="aspect-video bg-white rounded-2xl flex items-center justify-center transition-transform duration-500 hover:scale-[1.05] overflow-hidden">
+                  <img
+                    src="/logo.png"
+                    alt="System Logo"
+                    className="w-full max-w-[420px] h-auto object-contain drop-shadow-2xl scale-125 translate-y-2"
+                  />
                 </div>
                 <div className="space-y-3">
                   <div className="h-3 w-full bg-gray-50 rounded-full" />
@@ -82,6 +86,16 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      <style jsx global>{`
+        @keyframes pulse-float {
+          0%, 100% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-15px) scale(1.02); }
+        }
+        .animate-pulse-float {
+          animation: pulse-float 5s ease-in-out infinite;
+        }
+      `}</style>
     </div>
   );
 }

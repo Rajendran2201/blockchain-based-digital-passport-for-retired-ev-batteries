@@ -23,7 +23,9 @@ export default function ManufacturePage() {
             tAvg: 22,
             tMin: 18,
             tMax: 26
-        }
+        },
+        cycleLifeExpectancy: 3000,
+        maxChargeRate: 2.0
     });
     const [attachment, setAttachment] = useState<any>(null);
     const [loading, setLoading] = useState(false);
@@ -43,7 +45,9 @@ export default function ManufacturePage() {
             capacityKWh: Number(form.capacityKWh),
             manufacturingDate: new Date(form.manufacturingDate).toISOString(),
             carbonFootprint: { amount: Number(form.carbonAmount), unit: "kgCO2e" },
-            telemetry: form.telemetry
+            telemetry: form.telemetry,
+            cycleLifeExpectancy: Number(form.cycleLifeExpectancy),
+            maxChargeRate: Number(form.maxChargeRate)
         };
 
         try {
@@ -210,6 +214,39 @@ export default function ManufacturePage() {
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-bold text-gray-400 uppercase">Mean Discharge (A)</label>
                                     <input type="number" step="0.01" className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none" value={form.telemetry.iAvg} onChange={e => setForm({ ...form, telemetry: { ...form.telemetry, iAvg: parseFloat(e.target.value) } })} />
+                                </div>
+                            </div>
+
+                            <div className="h-px bg-gray-100 my-8" />
+
+                            <div className="space-y-6">
+                                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Longevity Optimization Targets</label>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Cycle Life Expectancy</label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none"
+                                                value={form.cycleLifeExpectancy}
+                                                onChange={e => setForm({ ...form, cycleLifeExpectancy: Number(e.target.value) })}
+                                            />
+                                            <span className="absolute right-3 top-3 text-[10px] text-gray-400 font-bold">Cycles</span>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Max Charge Rate (C)</label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs font-bold outline-none"
+                                                value={form.maxChargeRate}
+                                                onChange={e => setForm({ ...form, maxChargeRate: Number(e.target.value) })}
+                                            />
+                                            <span className="absolute right-3 top-3 text-[10px] text-gray-400 font-bold">C-Rate</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

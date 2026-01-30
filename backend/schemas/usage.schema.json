@@ -57,6 +57,15 @@
                     "type": "number"
                 }
             }
+        },
+        "avgDepthOfDischarge": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+        },
+        "peakCurrent": {
+            "type": "number",
+            "minimum": 0
         }
     }
 }
