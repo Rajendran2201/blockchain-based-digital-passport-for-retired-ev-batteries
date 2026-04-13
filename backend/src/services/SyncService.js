@@ -110,7 +110,14 @@ async function fullRestore(missingContract = false) {
             const { hash } = await StorageService.saveReport(id, battery);
 
             // Re-mint
-            const owner = battery.ownerAddress || battery.manufacturerId || ethers.ZeroAddress;
+            let owner = battery.ownerAddress || battery.manufacturerId || ethers.ZeroAddress;
+
+            // Validate owner address (some legacy debug data might have strings)
+            if (!ethers.isAddress(owner)) {
+                console.warn(`[SYNC] Invalid owner address found: "${owner}". Defaulting to OEM wallet.`);
+                owner = BlockchainService.contractFor("OEM").runner.address;
+            }
+
             const mintResult = await BlockchainService.mintPassport(owner, hash);
             const newTokenId = mintResult.tokenId;
 

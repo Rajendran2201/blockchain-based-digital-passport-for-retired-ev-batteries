@@ -14,7 +14,7 @@ export default function ManufacturePage() {
         manufacturingDate: new Date().toISOString().split('T')[0],
         manufacturerId: "MFG-12345",
         carbonAmount: 100,
-        ownerAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        ownerAddress: "",
         telemetry: {
             vAvg: 3.8,
             vMin: 3.5,

@@ -1,5 +1,9 @@
 async function main() {
-  const [deployer, service, recycler] = await ethers.getSigners();
+  const [deployer, potentialService, potentialRecycler] = await ethers.getSigners();
+
+  // For testnets with single private key, use deployer for all roles if others not provided
+  const service = potentialService || deployer;
+  const recycler = potentialRecycler || deployer;
 
   const Registry = await ethers.getContractFactory("BatteryPassport");
   const registry = await Registry.deploy();

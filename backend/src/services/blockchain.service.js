@@ -11,7 +11,8 @@ const artifactPath = path.resolve(
 const { abi } = require(artifactPath);
 
 // Provider
-const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+// Provider
+const provider = new ethers.JsonRpcProvider(process.env.RPC_URL || "http://127.0.0.1:8545");
 
 // Wallets mapped to roles
 const wallets = {

@@ -6,7 +6,18 @@
   "manufacturingDate": "2026-01-30T00:00:00.000Z",
   "manufacturerId": "MFG-12345",
   "carbonAmount": 100,
-  "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "ownerAddress": "0xB93388fAa15B8b41498E30c05153FC27635801F7",
+  "telemetry": {
+    "vAvg": 3.8,
+    "vMin": 3.5,
+    "vMax": 4.2,
+    "iAvg": 0.1,
+    "tAvg": 22,
+    "tMin": 18,
+    "tMax": 26
+  },
+  "cycleLifeExpectancy": 3000,
+  "maxChargeRate": 2,
   "carbonFootprint": {
     "amount": 100,
     "unit": "kgCO2e"

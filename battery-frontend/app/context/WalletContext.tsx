@@ -24,7 +24,7 @@ interface WalletContextType {
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
-const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 const ABI = [
     "function hasRole(bytes32 role, address account) view returns (bool)",
     "function DEFAULT_ADMIN_ROLE() view returns (bytes32)",
@@ -59,7 +59,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
             console.log(`[WalletContext] Connected to Chain ID: ${currentChainId}`);
 
             if (code === "0x") {
-                console.warn(`[WalletContext] No contract found at ${CONTRACT_ADDRESS} on Chain ${chainId}.`);
+                console.warn(`[WalletContext] No contract found at ${CONTRACT_ADDRESS} on Chain ${currentChainId}.`);
                 console.warn(`[WalletContext] FIX: Ensure MetaMask is on "Localhost 8545" and you have run the deploy script.`);
                 setRoles([]);
                 return;

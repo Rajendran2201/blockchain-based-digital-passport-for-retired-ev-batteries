@@ -1,147 +1,91 @@
-# **Blockchain-Enabled Lifecycle Traceability with AI-Driven Intelligence for EV Batteries**
+# **Blockchain-Enabled EV Battery Passport with AI-Driven Intelligence**
 
 ---
 
-## Abstract
+## 🏗️ Project Overview
 
-This project presents a **Battery Passport System** designed to provide a verifiable, tamper-resistant record of a battery’s complete lifecycle—from manufacturing through usage, repair, ownership transfer, and end-of-life processing. The system combines **blockchain technology** for integrity and auditability with **AI/ML models** for predictive analytics and decision support.
+This project is a decentralized **Battery Passport System** designed for the circular economy. It provides a verifiable, tamper-resistant record of a battery’s complete lifecycle—from manufacturing through usage, repair, ownership transfer, and recycling.
 
-The objective is to enable transparency, trust, and informed decision-making across stakeholders in the battery ecosystem.
-
----
-
-## Motivation
-
-Current battery supply chains and secondary markets suffer from:
-
-* Limited traceability across lifecycle stages
-* Fragmented and unverifiable records
-* Inadequate visibility into battery health and degradation
-* Difficulty assessing second-life suitability
-
-This project addresses these challenges by introducing a unified lifecycle ledger augmented with predictive intelligence.
+By combining **Blockchain Technology** for immutable auditability and **AI/ML Models** for predictive health diagnostics, the system enables transparency and trust across the battery supply chain and secondary markets.
 
 ---
 
-## System Overview
+## 📄 Documentation
 
-### Key Principles
-
-* **Battery as a Digital Asset**
-  Each physical battery is represented by a persistent digital identity.
-
-* **Event-Driven Lifecycle Model**
-  Lifecycle actions are captured as structured, time-ordered events.
-
-* **Separation of Concerns**
-  Blockchain ensures data integrity and ordering; AI derives insights from historical data.
-
-* **Auditability over Automation**
-  The system prioritizes traceability and verification rather than autonomous enforcement.
+For a deep dive into the technical architecture, data flow, and model implementations, please refer to the:
+- [**Technical Documentation (DOCUMENTATION.md)**](file:///e:/Block_chain/blockchain-based-digital-passport-for-retired-ev-batteries/DOCUMENTATION.md)
 
 ---
 
-## Actors
+## 🛠️ Tech Stack
 
-* **Manufacturer** – Registers batteries and uploads manufacturing metadata
-* **Owner / Operator** – Logs usage data and initiates ownership transfer
-* **Service / Repair Entity** – Records maintenance and repair events
-* **Recycler / Decommission Facility** – Handles end-of-life logging
-* **Verifier / Auditor** – Reviews lifecycle history for verification and compliance
-
-> Role-based access control is under development.
+- **Blockchain**: Solidity, Hardhat, Ethers.js
+- **Frontend**: Next.js 14, Tailwind CSS, Lucide React
+- **Backend**: Node.js, Express
+- **AI/ML**: Python (LSTM, LightGBM, XAI)
 
 ---
 
-## Features
+## 🚀 Quick Start
 
-### Lifecycle Management
+### 1. Prerequisites
+- Node.js & npm
+- Python 3.9+
+- Metamask Extension
 
-* Battery registration (manufacturing stage)
-* Verification view with lifecycle checkpoints
-* Usage event logging
-* Repair and maintenance logging
-* Ownership transfer workflow
-* Decommissioning and recycling stage
-* Dashboard for lifecycle visibility
+### 2. Installation
+```powershell
+# Install core dependencies
+npm install
 
-### Blockchain
+# Install frontend dependencies
+cd battery-frontend
+npm install
+```
 
-* Smart contracts deployed on a test network
-* Event-based lifecycle recording
-* Ownership represented as a state with historical traceability
-
-### AI / ML (In Progress)
-
-* **Remaining Useful Life (RUL) prediction**
-* **Second-life usage classification**
-* **Battery-specific AI assistant** for querying condition and history
-
----
-
-## Current Development Status
-
-### Implemented
-
-* End-to-end lifecycle flows at prototype level
-* Event-wise data schemas for all lifecycle stages
-* Verification and dashboard interfaces
-
-### Partially Implemented
-
-* Authentication and authorization model
-* Ownership transfer semantics and validation
-* Formal verification logic
-
-### Pending
-
-* Governance and dispute resolution mechanisms
-* Final on-chain vs off-chain data design
-* Privacy and compliance constraints
-* Production-grade deployment and scaling
+### 3. Local Development
+1. **Start Hardhat Node**:
+   ```powershell
+   npx hardhat node
+   ```
+2. **Deploy Contract**:
+   ```powershell
+   npx hardhat run scripts/deploy.js --network localhost
+   ```
+3. **Start Backend**:
+   ```powershell
+   cd backend
+   npm start
+   ```
+4. **Start Frontend**:
+   ```powershell
+   cd battery-frontend
+   npm run dev
+   ```
 
 ---
 
-## High-Level Architecture
-
-1. Manufacturer registers a battery and assigns a unique digital identity.
-2. Lifecycle events are appended as usage, repair, and transfers occur.
-3. Blockchain acts as the immutable source of record.
-4. Aggregated lifecycle data feeds AI/ML models.
-5. AI outputs support verification, valuation, and second-life decisions.
+## 🌐 Testnet Deployment
+Ready to move beyond localhost? Follow our:
+- [**Testnet Deployment Guide (.agent/workflows/deploy-testnet.md)**](file:///e:/Block_chain/blockchain-based-digital-passport-for-retired-ev-batteries/.agent/workflows/deploy-testnet.md)
 
 ---
 
-## Assumptions
-
-* Lifecycle events are append-only.
-* Data correctness depends on authorized actors.
-* AI predictions are advisory, not authoritative.
-* The system is a prototype focused on architectural validation.
-
----
-
-## Limitations
-
-* No direct integration with physical BMS or IoT devices
-* Governance model not finalized
-* AI performance depends on historical data quality
-* UI prioritizes functionality over production polish
+## 📊 Key Features
+- **ERC-721 Asset Identity**: Each battery is a unique digital asset on the blockchain.
+- **Role-Based Access**: Specialized views for Manufacturers, Service Providers, and Recyclers.
+- **AI Diagnostics**: Real-time State of Health (SoH) and Reliability Credit Scoring.
+- **Explainable AI (XAI)**: Transparent reasoning for predictive outcomes.
+- **Tamper-Proof Logging**: Complete transaction history with technical block-level details.
 
 ---
 
-## Roadmap
-
-* Implement role-based access control
-* Finalize governance and trust model
-* Complete AI–blockchain integration
-* End-to-end lifecycle testing on testnet
-* Prepare for evaluation and deployment review
+## 📂 Architecture Map
+- `contracts/`: Smart contract logic.
+- `backend/`: Blockchain interaction services and data synchronization.
+- `battery-frontend/`: Next.js dashboard and lifecycle management.
+- `USECASE/`, `credit_score/`, `optimization/`: AI inference engines.
 
 ---
 
-## Project Status
-
-**Active Development – Prototype / Proof of Concept**
-
----
+**Developed for the Sustainable EV Ecosystem • 2026**

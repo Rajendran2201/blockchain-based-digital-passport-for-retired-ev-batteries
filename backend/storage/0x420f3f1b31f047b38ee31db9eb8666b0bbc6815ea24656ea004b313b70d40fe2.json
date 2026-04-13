@@ -1,0 +1,27 @@
+{
+  "batteryId": "BAT-004",
+  "serialNumber": "SN-004",
+  "chemistryType": "LFP",
+  "capacityKWh": 60,
+  "manufacturingDate": "2026-01-30T00:00:00.000Z",
+  "manufacturerId": "MFG-12345",
+  "carbonAmount": 100,
+  "ownerAddress": "0xB93388fAa15B8b41498E30c05153FC27635801F7",
+  "telemetry": {
+    "vAvg": 3.8,
+    "vMin": 3.5,
+    "vMax": 4.2,
+    "iAvg": 0.1,
+    "tAvg": 22,
+    "tMin": 18,
+    "tMax": 26
+  },
+  "cycleLifeExpectancy": 3000,
+  "maxChargeRate": 2,
+  "carbonFootprint": {
+    "amount": 100,
+    "unit": "kgCO2e"
+  },
+  "idHash": "0xf4d5a8979f14616a777e530071e58553b48aadd195056d99522691f6f0375e6d",
+  "lifecycleState": "Recycled"
+}
